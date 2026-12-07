@@ -1,0 +1,20 @@
+{
+  "id": "/lekha-jokha/app/",
+  "name": "लेखा-जोखा Pro",
+  "short_name": "लेखा-जोखा",
+  "description": "घर का हिसाब: खर्च, आमदनी, बजट, दूध-कामवाली, परिवार के साथ live साझा. Household accounts in Hindi and English, linked to your phone like WhatsApp.",
+  "lang": "hi",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6f5f1",
+  "theme_color": "#1f7a6d",
+  "categories": ["finance", "productivity", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
