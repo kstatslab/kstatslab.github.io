@@ -1,6 +1,6 @@
-// लेखा-जोखा Pro 3.2 (laptop / Windows app): keeps the app's own files so it opens without internet.
+// लेखा-जोखा Pro 3.3 (laptop / Windows app): keeps the app's own files so it opens without internet.
 // Only this folder's files are kept; the hisaab itself stays in the browser's storage, and the relay is never cached.
-const CACHE = 'lj-app-3.2';
+const CACHE = 'lj-app-3.3';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png',   "fonts/eczar-devanagari-500-normal.woff2",  "fonts/eczar-devanagari-600-normal.woff2",  "fonts/eczar-devanagari-700-normal.woff2",  "fonts/eczar-latin-500-normal.woff2",  "fonts/eczar-latin-600-normal.woff2",  "fonts/eczar-latin-700-normal.woff2",  "fonts/mukta-devanagari-400-normal.woff2",  "fonts/mukta-devanagari-500-normal.woff2",  "fonts/mukta-devanagari-600-normal.woff2",  "fonts/mukta-devanagari-700-normal.woff2",  "fonts/mukta-latin-400-normal.woff2",  "fonts/mukta-latin-500-normal.woff2",  "fonts/mukta-latin-600-normal.woff2",  "fonts/mukta-latin-700-normal.woff2",];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('lj-app-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

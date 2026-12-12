@@ -1416,9 +1416,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // the name written inside every file the app makes; files from before 3.0 say 'ghar-ka-hisaab' and still open
   const APP_ID = 'lekha-jokha', OLD_APP_ID = 'ghar-ka-hisaab';
   const isOurFile = d => !!d && (d.app === APP_ID || d.app === OLD_APP_ID);
-  const VERSION = '3.2'; // 3.2 (versionCode 16): the laptop / Windows app linked by a QR, QR invites (p84_qr.js, p85_web.js), with 3.1.1's list (p83_v311.js; 3.1.1 itself was not published).
+  const VERSION = '3.3'; // 3.3 (versionCode 17): Kapil's list of 7-12 Dec 2026 (p89_v33.js): Monday-first weeks, sums kept with the amount, the operator at the cursor, one-time purchases in the report preview, old big purchases to one-time. Before: 3.2 (versionCode 16): the laptop / Windows app linked by a QR, QR invites (p84_qr.js, p85_web.js), with 3.1.1's list (p83_v311.js; 3.1.1 itself was not published).
   // The "what's new" card: 3.2's list (with 3.1.1's and 3.1's for someone who has not seen those).
-  const NEWS_V = '3.2';
+  const NEWS_V = '3.3';
   // 3.1 (versionCode 14): Kapil's list of 6-21 Nov 2026. 3.0 (code 13), the published name: लेखा-जोखा Pro, one free app with live sharing and the Google Drive backup. 2.1 was never published; 2.0 (code 12) held the internal batches 1.2 to 1.5
 
   // ---------- Small helpers ----------
@@ -1466,7 +1466,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // notify: which reminders the phone shows (1.2); night = hour of the evening "write today's accounts" reminder, 0 = off.
   // rate: 0 = not asked yet, a time = ask again after it, -1 = never ask again. lockAfter: minutes away before the app lock asks again.
   const NOTIFY0 = { on: false, night: 21, bills: true, dates: true, gas: true, salary: true, backup: true, ration: true, budget: true, loans: true, goals: true };
-  const PREFS0 = { lang: 'hi', theme: 'light', week: 0, big: false, xl: false, simple: false, welcomed: false, seen: '', notify: Object.assign({}, NOTIFY0), rate: 0, lockAfter: 1, people: 0 };
+  const PREFS0 = { lang: 'hi', theme: 'light', week: 1, wk33: 1, big: false, xl: false, simple: false, welcomed: false, seen: '', notify: Object.assign({}, NOTIFY0), rate: 0, lockAfter: 1, people: 0 };
   const now0 = new Date();
   const ui = { tab: 'home', view: { y: now0.getFullYear(), m: now0.getMonth() }, year: now0.getFullYear(), filterCat: null, filterMember: null, query: '', armed: null, svc: null, staff: null, item: null, jump: null };
   let S = emptyState();
@@ -1501,7 +1501,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       rec: okId(e.rec) ? e.rec : undefined, milk: typeof e.milk === 'string' && /^\d{4}-\d{2}$/.test(e.milk) ? e.milk : undefined,
       tag: e.tag === 'gas' ? 'gas' : undefined, items: cleanItems(e.items), ev: okId(e.ev) ? e.ev : undefined, ph: okPh(e.ph) ? e.ph : undefined, fuel: cleanFuel(e.fuel),
       by: okId(e.by) ? e.by : undefined, ed: okId(e.ed) ? e.ed : undefined, sub: cleanSub(e.sub), thing: okId(e.thing) ? e.thing : undefined,
-      plan: e.plan === 'emi' || e.plan === 'gift' ? e.plan : undefined, emi: e.plan === 'emi' && Number(e.emi) > 0 ? round2(Number(e.emi)) : undefined, cut: Number(e.cut) > 0 ? round2(Number(e.cut)) : undefined, upd: Number(e.upd) || Number(e.created) || 0, example: false
+      calc: cleanCalc33(e.calc), plan: e.plan === 'emi' || e.plan === 'gift' ? e.plan : undefined, emi: e.plan === 'emi' && Number(e.emi) > 0 ? round2(Number(e.emi)) : undefined, cut: Number(e.cut) > 0 ? round2(Number(e.cut)) : undefined, upd: Number(e.upd) || Number(e.created) || 0, example: false
     };
   }
   // 3.2: a category this version does not know (from a newer phone in a shared hisaab) is kept as it is and shown as अन्य
@@ -2894,7 +2894,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     let h = '<section class="card" id="setCard" aria-labelledby="setH"><h2 id="setH">' + L('सेटिंग', 'Settings') + '</h2>';
     h += '<div class="set-row"><span>भाषा / Language</span><div class="pills">' + pill('lang:hi', LANG === 'hi', 'हिंदी') + pill('lang:en', LANG === 'en', 'English') + '</div></div>';
     h += '<div class="set-row"><span>' + L('रंग', 'Colours') + '</span><div class="pills">' + pill('theme:light', p.theme === 'light', L('☀️ हल्का', '☀️ Light')) + pill('theme:dark', p.theme === 'dark', L('🌙 गहरा', '🌙 Dark')) + pill('theme:system', p.theme === 'system', L('Phone जैसा', 'Like the phone')) + '</div></div>';
-    h += '<div class="set-row"><span>' + L('हफ़्ता किस दिन से शुरू हो', 'Week starts on') + '</span><div class="pills">' + [0, 1, 2, 3, 4, 5, 6].map(d => pill('week:' + d, p.week === d, WDN(d))).join('') + '</div><span class="hint" style="font-weight:400">' + L('Calendar और हफ़्ते वाले charts इसी दिन से शुरू होंगे।', 'Calendars and weekly charts start on this day.') + '</span></div>';
+    h += '<div class="set-row"><span>' + L('हफ़्ता किस दिन से शुरू हो', 'Week starts on') + '</span><div class="pills">' + [1, 2, 3, 4, 5, 6, 0].map(d => pill('week:' + d, p.week === d, WDN(d))).join('') + '</div><span class="hint" style="font-weight:400">' + L('Calendar और हफ़्ते वाले charts इसी दिन से शुरू होंगे।', 'Calendars and weekly charts start on this day.') + '</span></div>';
     h += a11yRows(p, pill);
     h += lockRowHTML();
     return h + '</section>';
@@ -3730,16 +3730,30 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     out.textContent = r > 0 ? '= ' + rs(r) : '';
   }
   $('amt').addEventListener('input', calcPreview);
+  // 3.3 (Kapil, 12 Dec): the sign goes where the cursor is, so "200|100" becomes "200+100"; at the end it is added as
+  // before. A sign next to the cursor is replaced (no "++"); nothing happens at the very start. The keys do not take the
+  // focus, so the phone's keyboard stays up and the cursor stays just after the new sign.
+  function calcKeyAt(inp, k) {
+    const sym = { '+': '+', '-': '−', '*': '×', '/': '÷' }[k];
+    const v = inp.value;
+    if (!sym || !v.trim()) return false;
+    let s = inp.selectionStart, e = inp.selectionEnd;
+    if (s == null || e == null || s > v.length || (Math.min(s, e) === 0 && Math.max(s, e) >= v.length)) { s = v.length; e = v.length; }
+    let left = v.slice(0, Math.min(s, e)).replace(/\s+$/, ''), right = v.slice(Math.max(s, e)).replace(/^\s+/, '');
+    if (!left) return false;
+    left = left.replace(/[-+*/×÷−–xX]$/, '');
+    if (!left) return false;
+    right = right.replace(/^[-+*/×÷−–xX]/, '');
+    inp.value = left + sym + right;
+    const at = left.length + 1;
+    try { inp.focus(); inp.setSelectionRange(at, at); } catch (x) {}
+    return true;
+  }
+  $('calcKeys').addEventListener('mousedown', ev => { if (ev.target.closest('[data-k]')) ev.preventDefault(); });
   $('calcKeys').addEventListener('click', ev => {
     const b = ev.target.closest('[data-k]');
     if (!b) return;
-    const inp = $('amt');
-    let v = inp.value.replace(/\s+$/, '');
-    if (!v) return;
-    v = v.replace(/[-+*/×÷−]$/, '');
-    inp.value = v + ({ '+': '+', '-': '−', '*': '×', '/': '÷' }[b.dataset.k]);
-    calcPreview();
-    try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {}
+    if (calcKeyAt($('amt'), b.dataset.k)) calcPreview();
   });
 
   // ---------- Category picked from what was bought ----------
@@ -6801,7 +6815,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         if (!r) { by.set(x.id, x); return; }
         if (JSON.stringify(r) === JSON.stringify(x)) return;
         const tl = itemT(x), tr = itemT(r);
-        if (tl > tr || (tl === tr && !remoteNewer)) by.set(x.id, x);
+        // 3.3: a copy from a device on 3.2 lacks the kept sum (calc); at the same time and amount this one stays
+        if (tl > tr || (tl === tr && (!remoteNewer || (x.calc && !r.calc && Number(x.amount) === Number(r.amount))))) by.set(x.id, x);
       });
       const out = [];
       by.forEach((x, id) => { const t = Number(tomb[id]) || 0; if (t > 0 && t >= itemT(x)) return; out.push(x); });
@@ -9729,7 +9744,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return {
       id: x.id, amount: round2(Number(x.amount)), src: INC[x.src] ? x.src : 'other', date: x.date, note: String(x.note || '').slice(0, 120),
       mode: IMODE[x.mode] ? x.mode : 'bank', member: okId(x.member) ? x.member : null, created: Number(x.created) || 0, upd: Number(x.upd) || Number(x.created) || 0,
-      by: okId(x.by) ? x.by : undefined, ed: okId(x.ed) ? x.ed : undefined
+      by: okId(x.by) ? x.by : undefined, ed: okId(x.ed) ? x.ed : undefined, calc: cleanCalc33(x.calc)
     };
   }
   // A source written by hand in the older box ("किराये से", "Rent received"...) finds its place; anything else is "Other" with its name as the note.
@@ -9781,7 +9796,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   document.body.insertAdjacentHTML('beforeend', '<div class="sheet" id="inESheet" hidden role="dialog" aria-modal="true" aria-labelledby="ieTitle"><form id="ieForm" novalidate>' +
     '<div class="sheet-head"><h3 id="ieTitle">नई आमदनी</h3><span class="head-btns"><button type="button" class="icon-btn" data-act="close" aria-label="बंद करें" data-la="Close">×</button></span></div>' +
     '<div class="u4-kind" role="tablist" id="ieKind"><button type="button" role="tab" aria-selected="false" id="ieToExp" data-l="Expense">खर्च</button><button type="button" role="tab" aria-selected="true" data-l="Income">आमदनी</button></div>' +
-    '<div class="field u4-lr"><label for="ieAmt" data-l="Amount">राशि</label><div class="amount-wrap"><span>₹</span><input id="ieAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></div></div>' +
+    '<div class="field u4-lr"><label for="ieAmt" data-l="Amount">राशि</label><div class="amount-wrap"><span>₹</span><input id="ieAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></div><div class="calc-keys" id="ieCalcKeys"><button type="button" data-k="+" aria-label="जोड़" data-la="Plus">+</button><button type="button" data-k="-" aria-label="घटा" data-la="Minus">−</button><button type="button" data-k="*" aria-label="गुणा" data-la="Times">×</button><button type="button" data-k="/" aria-label="भाग" data-la="Divide">÷</button><span id="ieCalcOut" class="calc-out" aria-live="polite"></span></div></div>' +
     '<fieldset class="field"><legend data-l="Where it came from">कहाँ से आई</legend><div class="chips catgrid" id="ieSrc"></div></fieldset>' +
     '<div class="field u4-lr"><label for="ieNote" data-l="Note">नोट</label><input id="ieNote" class="text-in" type="text" maxlength="120" autocomplete="off" placeholder="जैसे: अक्टूबर की तनख़्वाह (ज़रूरी नहीं)" data-lp="e.g. October salary (optional)"></div>' +
     '<div class="field u4-lr"><label for="ieDt" data-l="Date">तारीख</label><div class="dt-row"><div class="pills" id="ieDtChips"><button type="button" class="pill" data-dt="0" data-l="Today">आज</button><button type="button" class="pill" data-dt="1" data-l="Yesterday">कल</button><button type="button" class="pill" data-dt="2" data-l="Day before">परसों</button></div><input id="ieDt" class="text-in" type="date"></div></div>' +
@@ -9804,7 +9819,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     incEditing = entry;
     $('ieTitle').textContent = entry ? L('आमदनी बदलें', 'Edit income') : L('नई आमदनी', 'New income');
     $('ieKind').hidden = !!entry;
-    $('ieAmt').value = entry ? String(entry.amount) : carry;
+    $('ieAmt').value = entry ? (calcOk33(entry) ? entry.calc : String(entry.amount)) : carry;
+    ieCalcPreview33();
     $('ieSrc').innerHTML = INC_SRC.map(s => '<label class="chip" style="--c:var(--' + s.g + ')"><input type="radio" name="isrc" value="' + s.id + '"><span>' + incTile(s.id, 'sm') + esc(nm(s)) + '</span></label>').join('');
     const lastSrc = lsGet('gh-lastIncSrc');
     setRadio('isrc', entry ? entry.src : INC[lastSrc] ? lastSrc : 'salary');
@@ -9841,6 +9857,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (!DATE_RE.test(date)) return err(L('तारीख चुनें', 'Pick a date'));
     const was = incEditing, doc = Object.assign({}, was || {}, { amount: round2(amount), src, mode, date, note, member });
     if (!was) doc.id = newId('in');
+    { const c = calcOf33(raw); if (c) doc.calc = c; else delete doc.calc; }
     lsSet('gh-lastIncSrc', src); lsSet('gh-lastIncMode', mode);
     closeSheets();
     const [Y, M] = date.split('-').map(Number);
@@ -11155,6 +11172,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (of.length >= 5) rows.push(row(L(of.length + ' घर के खर्चों पर "' + esc(memberName(S.device.owner)) + '" लिखा है', '"' + esc(memberName(S.device.owner)) + '" is on ' + of.length + ' home expenses'), L('राशन, बिजली, किराया जैसे खर्च "पूरा घर" के हों तो एक साथ बदलें।', 'Change ones like groceries, power and rent to "Whole family" at once.'), 'own-fix', L('देखें', 'Look'), 'own:' + S.device.owner));
     mergeSugg32().slice(0, 2).forEach(x => rows.push(row(L('"' + esc(x.c.name) + '" को "' + esc(nm(CAT[x.to])) + '" में मिलाएँ?', 'Merge "' + esc(x.c.name) + '" into "' + esc(nm(CAT[x.to])) + '"?'), x.mem ? L('किसके लिए: ' + esc(memberName(x.mem)) + '। एक जैसे खर्च एक ही श्रेणी में रहेंगे।', 'For: ' + esc(memberName(x.mem)) + '. The same kind of spending stays in one category.') : L('एक जैसे खर्च एक ही श्रेणी में रहेंगे।', 'The same kind of spending stays in one category.'), 'mrg-go:' + esc(x.c.id), L('देखें', 'Look'), 'mrg:' + x.c.id)));
     (S.things || []).forEach(t => { if (t.wty && daysBetween(ymd(new Date()), t.wty) >= 0 && daysBetween(ymd(new Date()), t.wty) <= 30 && !dis32('wty:' + t.id + ':' + t.wty)) rows.push(row(L('🧰 ' + esc(t.name) + ': warranty ' + daysBetween(ymd(new Date()), t.wty) + ' दिन में ख़त्म', '🧰 ' + esc(t.name) + ': warranty ends in ' + daysBetween(ymd(new Date()), t.wty) + (daysBetween(ymd(new Date()), t.wty) === 1 ? ' day' : ' days')), L(dmy(t.wty) + ' तक। कुछ ठीक कराना हो तो अभी करा लें।', 'Until ' + dmy(t.wty) + '. Get anything fixed now.'), 'goto-sec:things', L('देखें', 'Look'), 'wty:' + t.id + ':' + t.wty)); });
+    onceRows33(rows, row);
     if (!rows.length) return '';
     return '<section class="card due311 sug32" aria-labelledby="sugH"><h2 id="sugH" class="sub">' + L('💡 सुझाव', '💡 Suggestions') + '</h2>' + rows.slice(0, 4).join('') + '</section>';
   }
@@ -11267,6 +11285,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const b = ui.bulk;
     if (!b) return;
     const cat = $('bkCat') ? $('bkCat').value : '', mem = $('bkMem') ? $('bkMem').value : 'same', ids = Object.keys(b.sel);
+    const th33 = cat === 'once' && !!($('bkThing') && $('bkThing').checked), added33 = [];
     if (!ids.length) { toast(L('कोई खर्च नहीं चुना', 'Nothing selected')); return; }
     if (!cat && mem === 'same') { toast(L('नई श्रेणी या "किसके लिए" चुनें', 'Pick a new category or "for whom"')); return; }
     if (cat && !CAT[cat]) return;
@@ -11279,10 +11298,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         if (mem !== 'same') e.member = mem || null;
         stampEdit(next, e);
       });
+      if (th33) thingsFromBulk33(next, b.sel, added33);
+      if (b.once33) next.prefs.dis = Object.assign({}, next.prefs.dis || {}, { once33: Date.now() });
     })) {
       ui.bulk = null; ui.query = ''; render();
       toast(L(ids.length + ' खर्च बदले', ids.length + ' expenses changed'), UNDO(), () => {
-        change(next => { eachOwn(next, e => { const w = before[e.id]; if (!w) return; e.cat = w.cat; e.member = w.member; if (w.sub) e.sub = w.sub; else delete e.sub; if (w.fuel) e.fuel = w.fuel; else delete e.fuel; if (w.thing) e.thing = w.thing; else delete e.thing; stampEdit(next, e); }); });
+        change(next => { eachOwn(next, e => { const w = before[e.id]; if (!w) return; e.cat = w.cat; e.member = w.member; if (w.sub) e.sub = w.sub; else delete e.sub; if (w.fuel) e.fuel = w.fuel; else delete e.fuel; if (w.thing) e.thing = w.thing; else delete e.thing; stampEdit(next, e); });
+          if (added33.length) next.things = (next.things || []).filter(t => added33.indexOf(t.id) < 0); });
       });
     }
   }
@@ -11909,6 +11931,234 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ]);
     return h;
   };
+
+  // ===== 3.3 (versionCode 17): Kapil's list of 7-12 Dec 2026 (claude/lekha-jokha-next-list.md, items 2-5, 7, 8) =====
+  // Kapil (12 Dec): "Can we do all today?" His choices: every week starts on Monday (moved once for everyone; anyone can
+  // pick another day in Settings); the sum typed in the amount is kept for expenses and income; the one-time suggestion
+  // looks only at one's own expenses in a shared hisaab.
+
+  // ---------- 2. weeks start on Monday (Apps project rule: "every Callander should have Monday as the first week day") ----------
+  // Before 3.3 a week of 0 meant both "never changed" and "Sunday picked", so everyone on Sunday moves to Monday once;
+  // wk33 marks that it was done, so a Sunday picked after this stays.
+  const normalize33 = normalize;
+  normalize = function (raw) {
+    const s = normalize33(raw), p = raw && raw.prefs && typeof raw.prefs === 'object' ? raw.prefs : null;
+    if ((!p || p.wk33 !== 1) && s.prefs.week === 0) s.prefs.week = 1;
+    s.prefs.wk33 = 1;
+    // when 3.3 first opened this hisaab: the 💡 one-time suggestion (item 4) looks only at expenses from before that
+    s.prefs.at33 = p && Number(p.at33) > 0 ? Number(p.at33) : Date.now();
+    return s;
+  };
+
+  // ---------- 5. the sum stays with the amount: "120+45" shows as "120 + 45 = ₹165", ₹165 is what counts ----------
+  // Kept as typed (only the signs made the same: + − × ÷), at most 120 characters, only when it has a sign and its result is
+  // the amount saved. Phones on 3.2 or older drop it (they keep only the amount); a sum that no longer gives the amount
+  // (changed somewhere else) is not shown.
+  function cleanCalc33(c) {
+    if (typeof c !== 'string' || c.length > 120) return undefined;
+    return /^[0-9.]+([+−×÷][0-9.]+)+$/.test(c) ? c : undefined;
+  }
+  function calcOf33(raw) {
+    let s = String(raw == null ? '' : raw).replace(/[,\s₹]/g, '').replace(/[-–]/g, '−').replace(/[*xX]/g, '×').replace(/\//g, '÷');
+    s = s.replace(/[+−×÷]+$/, '');
+    if (!cleanCalc33(s)) return '';
+    const r = evalAmt(s);
+    return r > 0 ? s : '';
+  }
+  function calcOk33(x) { return !!(x && cleanCalc33(x.calc) && Math.abs(evalAmt(x.calc) - Number(x.amount)) < 0.01); }
+  const calcSpaced33 = c => c.replace(/([+−×÷])/g, ' $1 ');
+  const calcText33 = x => calcSpaced33(x.calc) + ' = ' + rs(Number(x.amount));
+  // saving an expense: the sum goes with it (not for a split bill, where the amount saved is one's own share)
+  const entry15_33 = entry15;
+  entry15 = function (doc, was) {
+    const split = !was && $('isSplit') && $('isSplit').checked;
+    const c = split ? '' : calcOf33($('amt').value);
+    if (c && Math.abs(evalAmt(c) - Number(doc.amount)) < 0.01) doc.calc = c; else delete doc.calc;
+    return entry15_33.apply(this, arguments);
+  };
+  // opening an expense: the sum is back in the amount, so "+30" can be added to it
+  const openEntry33 = openEntry;
+  openEntry = function (entry, opts) {
+    openEntry33.apply(this, arguments);
+    if (entry && typeof entry === 'object' && calcOk33(entry) && !$('entrySheet').hidden) { $('amt').value = entry.calc; calcPreview(); }
+  };
+  // the list: one more line under the expense or income, "🧮 120 + 45 = ₹165"
+  function withCalc33(h, x) {
+    if (!calcOk33(x)) return h;
+    const t = esc(calcText33(x)), i = h.lastIndexOf('</span><span class="u4-mode">');
+    if (i < 0) return h;
+    h = h.slice(0, i) + '<span class="u4-s row-meta calc33">🧮 ' + t + '</span>' + h.slice(i);
+    return h.replace(/aria-label="([^"]*)"/, (m, a) => 'aria-label="' + a + ', ' + t + '"');
+  }
+  const u4Row33 = u4Row;
+  u4Row = function (e) { return withCalc33(u4Row33.apply(this, arguments), e); };
+  const u4IncRow33 = u4IncRow;
+  u4IncRow = function (x) { return withCalc33(u4IncRow33.apply(this, arguments), x); };
+  // reports (PDF, Excel, CSV): the sum after the note
+  const entryRow33 = entryRow;
+  entryRow = function (e) {
+    const r = entryRow33.apply(this, arguments);
+    if (calcOk33(e)) r.note = (r.note ? r.note + ' ' : '') + '(' + calcText33(e) + ')';
+    return r;
+  };
+  const incReportRow33 = incReportRow;
+  incReportRow = function (x) {
+    const r = incReportRow33.apply(this, arguments);
+    if (calcOk33(x)) r.note = (r.note ? r.note + ' ' : '') + '(' + calcText33(x) + ')';
+    return r;
+  };
+  // search: "120" finds the expense written as 120+45
+  const calcNums33 = x => calcOk33(x) ? x.calc.split(/[+−×÷]/) : [];
+  const searchMatch33 = searchMatch;
+  searchMatch = function (e, toks) {
+    if (searchMatch33.apply(this, arguments)) return true;
+    const n = calcNums33(e);
+    return n.length > 0 && toks.every(t => n.indexOf(t) >= 0 || searchMatch33(e, [t]));
+  };
+  const incMatch33 = incMatch;
+  incMatch = function (x, toks) {
+    if (incMatch33.apply(this, arguments)) return true;
+    const n = calcNums33(x);
+    return n.length > 0 && toks.every(t => n.indexOf(t) >= 0 || incMatch33(x, [t]));
+  };
+  // the income form gets the same + − × ÷ keys and the "= ₹" next to them
+  function ieCalcPreview33() {
+    const o = $('ieCalcOut');
+    if (!o) return;
+    const v = $('ieAmt').value;
+    if (!hasOp(v)) { o.textContent = ''; return; }
+    const r = evalAmt(v);
+    o.textContent = r > 0 ? '= ' + rs(r) : '';
+  }
+  $('ieAmt').addEventListener('input', ieCalcPreview33);
+  $('ieCalcKeys').addEventListener('mousedown', ev => { if (ev.target.closest('[data-k]')) ev.preventDefault(); });
+  $('ieCalcKeys').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-k]');
+    if (b && calcKeyAt($('ieAmt'), b.dataset.k)) ieCalcPreview33();
+  });
+
+  // ---------- 3. the report preview: the one-time purchases of the period, biggest first ----------
+  function oncePeriod33() {
+    const k = ui.repKind === 'fy' ? 'fy' : ui.repKind === 'year' ? 'year' : 'month', y = ui.year;
+    const inP = k === 'month' ? (e => inMonth(e, viewKey())) : k === 'year' ? (e => e.date.slice(0, 4) === String(y)) : (e => e.date >= y + '-04-01' && e.date <= (y + 1) + '-03-31');
+    return { k, list: S.entries.filter(e => e.cat === 'once' && inP(e)).sort((a, b) => amt(b) - amt(a)) };
+  }
+  function onceBlock33() {
+    const P = oncePeriod33(), list = P.list;
+    if (!list.length) return '';
+    const day = e => Number(e.date.slice(8)) + ' ' + esc(MS(Number(e.date.slice(5, 7)) - 1)) + (P.k === 'month' ? '' : ' ' + e.date.slice(2, 4));
+    let h = '<div class="once33"><h3 style="margin:6px 0 2px;font-size:14px;font-weight:700">' + L('💻 एक बार के खर्च', '💻 One-time purchases') + ' (' + list.length + ') · ' + rs0(sum(list)) + '</h3>';
+    h += '<table class="u4-rtab"><colgroup><col style="width:' + (P.k === 'month' ? 44 : 64) + 'px"><col><col style="width:72px"></colgroup><thead><tr><th scope="col">' + L('तारीख', 'Date') + '</th><th scope="col">' + L('क्या', 'What') + '</th><th scope="col" class="r">' + L('राशि', 'Amount') + '</th></tr></thead><tbody>' +
+      list.slice(0, 5).map(e => '<tr><td>' + day(e) + '</td><td>' + esc(e.note || subName(e.sub) || nm(catOf(e))) + '</td><td class="r">' + nf0.format(Math.round(amt(e))) + '</td></tr>').join('') + '</tbody></table>';
+    h += '<p class="hint" style="margin:0">' + (list.length > 5 ? L('सबसे बड़े 5 दिखाए; सारे ' + list.length + ' PDF और Excel में। ', 'The 5 biggest; all ' + list.length + ' are in the PDF and Excel. ') : '') +
+      L('ये हर महीने के औसत, अनुमान और बजट में नहीं गिने जाते।', 'They stay out of monthly averages, forecasts and budgets.') + '</p></div>';
+    return h;
+  }
+  // 7. on a laptop the report's lines speak of the laptop, not of a phone
+  function webWords33(h) {
+    if (!WEB) return h;
+    return h.split('PDF के लिए phone का print वाला पन्ना').join('PDF के लिए print वाला पन्ना')
+      .split('Excel (.xlsx) फ़ाइल WhatsApp, Gmail या Drive पर भेज सकते हैं।').join('Excel (.xlsx) फ़ाइल इसी device पर सेव होती है (आम तौर पर Downloads में)।')
+      .split('For PDF, the phone\'s print screen opens').join('For PDF, the print screen opens')
+      .split('For PDF the phone\'s print screen opens').join('For PDF the print screen opens')
+      .split('The Excel (.xlsx) file can be sent on WhatsApp, Gmail or Drive.').join('The Excel (.xlsx) file is saved on this device (usually in Downloads).');
+  }
+  const reportPage33 = reportPageHTML;
+  reportPageHTML = function () {
+    let h = reportPage33.apply(this, arguments);
+    const foot = '<p class="hint" style="margin:0;font-size:12px">KStats Lab', i = h.indexOf(foot), b = onceBlock33();
+    if (b && i >= 0) h = h.slice(0, i) + b + h.slice(i);
+    return webWords33(h);
+  };
+  const helpHTML33 = helpHTML;
+  helpHTML = function () { return webWords33(helpHTML33.apply(this, arguments)); };
+
+  // ---------- 4. 💡 older big purchases written in another category → "एक बार का खर्च" ----------
+  // Before 3.2 a laptop or an AC went into अन्य, फ़ोन-इंटरनेट, घर-मरम्मत… and still counts in averages and budgets. The same
+  // rule as for a new expense in 3.2: a one-time word in the note (laptop, fridge, AC, TV, sofa…), ₹5,000 or more, no repair
+  // word. Last three years; not fixed costs or what the app adds; in a shared hisaab only one's own (Kapil, 12 Dec).
+  // "नहीं" closes it; only expenses written or changed after that are suggested again.
+  // Independent review (12 Dec): only the categories 3.2 asks about (not EMI, rent, bills…), no instalment or loan words, not
+  // a note written again at a similar amount (a regular cost), not a repair linked to a thing, and only expenses that
+  // were there before 3.3 first opened (a new one already gets 3.2's question). A one-time word anywhere in the note
+  // counts ("Flipkart laptop"), even when another word decides the usual category.
+  const EMI_RE33 = /(^| )(emi|emis|kisht|kist|किस्त|किश्त|installment|instalment|rent|rental|kiraya|किराया|किराये|loan|लोन)( |$)/;
+  const onceWord33 = n => KW.some(k => k.c === 'once' && (k.re ? k.re.test(n) : n.indexOf(k.w) >= 0));
+  function onceCand33() {
+    if (DEMO) return [];
+    return cached('once33', () => {
+      const since = ymd(new Date(Date.now() - 3 * 366 * DAY_MS)), t = Number(S.prefs.dis && S.prefs.dis.once33) || 0, at = Number(S.prefs.at33) || Date.now();
+      const byNote = {};
+      S.entries.forEach(e => { if (e.note) { const n = normNote(e.note); (byNote[n] = byNote[n] || []).push(e); } });
+      return S.entries.filter(e => {
+        if (!ONCE_FROM32[e.cat] || amt(e) < 5000 || !e.note || e.date < since || isFixed(e) || e.items || e.tag === 'gas' || e.thing || isArchivedDate(e.date)) return false;
+        if ((e.created || 0) >= at || (t && (e.upd || e.created || 0) <= t) || (PRO && PRO.on() && !PRO.own(e))) return false;
+        const n = normNote(e.note);
+        if (REPAIR_RE.test(n) || EMI_RE33.test(n) || !onceWord33(n)) return false;
+        return !(byNote[n] || []).some(x => x.id !== e.id && Math.abs(amt(x) - amt(e)) <= amt(e) * 0.3);
+      }).sort((a, b) => amt(b) - amt(a));
+    });
+  }
+  function onceRows33(rows, row) {
+    const c = onceCand33();
+    if (!c.length) return;
+    const top = c.slice(0, 3).map(e => esc(e.note.length > 24 ? e.note.slice(0, 23) + '…' : e.note) + ' ' + rs0(amt(e))).join(', ') + (c.length > 3 ? '…' : '');
+    const one = c.length === 1;
+    rows.splice(Math.min(rows.length, 2), 0, row(
+      L(one ? '1 पुराना बड़ा खर्च एक बार की ख़रीद लगता है' : c.length + ' पुराने बड़े खर्च एक बार की ख़रीद लगते हैं', one ? '1 older big expense looks like a one-time purchase' : c.length + ' older big expenses look like one-time purchases'),
+      L(top + '। "एक बार का खर्च" बना दें? फिर ' + (one ? 'यह हर महीने के औसत और बजट में नहीं गिना जाएगा।' : 'ये हर महीने के औसत और बजट में नहीं गिने जाएँगे।'), top + '. Make ' + (one ? 'it a one-time purchase? Then it stays' : 'them one-time purchases? Then they stay') + ' out of monthly averages and budgets.'),
+      'once-fix', L('देखें', 'Look'), 'once33'));
+  }
+  function thingsFromBulk33(next, sel, added) {
+    next.things = next.things || [];
+    next.entries.forEach(e => {
+      if (!sel[e.id] || e.cat !== 'once' || next.things.length >= 200 || next.things.some(t => t.e === e.id)) return;
+      const t = cleanThing32({ id: newId('th'), name: e.note || nm(CAT.once), price: amt(e), date: e.date, wty: '', e: e.id, note: '', at: Date.now() });
+      if (t) { next.things.push(t); added.push(t.id); }
+    });
+  }
+  const bulkHTML33 = bulkHTML32;
+  bulkHTML32 = function () {
+    const h = bulkHTML33.apply(this, arguments), b = ui.bulk;
+    if (!b || !b.once33) return h;
+    const box = '<label class="check" style="margin:0"><input type="checkbox" id="bkThing"' + (b.th33 ? ' checked' : '') + '> <span>' + L('🧰 इन्हें घर के सामान की सूची में भी रखें (warranty बाद में सामान खोलकर लिखें)', '🧰 Also keep them in the list of things at home (add the warranty later from each thing)') + '</span></label>';
+    const i = h.indexOf('<div class="bk-bar">');
+    return i < 0 ? h : h.slice(0, i) + box + h.slice(i);
+  };
+  document.addEventListener('change', ev => { if (ev.target && ev.target.id === 'bkThing' && ui.bulk) ui.bulk.th33 = !!ev.target.checked; });
+  const act40_33 = act40;
+  act40 = function (k, v, el) {
+    if (k === 'once-fix') {
+      const c = onceCand33();
+      if (!c.length) { render(); return true; }
+      bulkOpen32(c.slice().sort((a, b) => a.date < b.date ? 1 : -1).map(e => e.id), L('पुराने बड़े खर्च → एक बार का खर्च', 'Older big expenses → one-time purchases'));
+      if (ui.bulk) { ui.bulk.cat = 'once'; ui.bulk.once33 = true; ui.bulk.th33 = true; render(); }
+      return true;
+    }
+    return act40_33.apply(this, arguments);
+  };
+
+  // ---------- help and "what's new" ----------
+  const help15_33 = help15;
+  help15 = function (sec) {
+    let h = help15_33.apply(this, arguments);
+    h += sec('🧮', L('राशि में हिसाब', 'Sums in the amount'), [
+      L('राशि में <b>120+45</b> जैसा हिसाब लिखें; बगल में <b>= ₹165</b> दिखता है। Phone के keyboard में + न हो तो राशि के नीचे वाले <b>+ − × ÷</b> बटन दबाएँ।', 'Type a sum like <b>120+45</b> in the amount; <b>= ₹165</b> shows next to it. If the phone\'s keyboard has no +, use the <b>+ − × ÷</b> keys below the amount.'),
+      L('बटन वहीं लगता है जहाँ cursor है: ग़लती से <b>200100</b> लिख दिया, तो 200 के बाद cursor रखकर + दबाएँ, बनेगा <b>200+100</b>।', 'The key goes where the cursor is: typed <b>200100</b> by mistake? Put the cursor after 200 and press +, it becomes <b>200+100</b>.'),
+      L('सेव करने पर हिसाब खर्च के साथ याद रहता है: सूची में <b>🧮 120 + 45 = ₹165</b>, कुल और बजट में ₹165 ही। खर्च खोलें तो राशि में फिर 120+45, आगे <b>+30</b> जोड़ सकते हैं। आमदनी में भी यही; PDF और Excel में नोट के बाद।', 'When saved, the sum stays with the expense: the list shows <b>🧮 120 + 45 = ₹165</b>, totals and budgets count ₹165. Open the expense and the amount reads 120+45 again, so you can add <b>+30</b>. The same for income; in the PDF and Excel after the note.'),
+      L('साझा हिसाब में जिनके phone पर 3.2 या पुराना version है, उन्हें सिर्फ़ ₹165 दिखेगा; सब phones पर नया version लगाएँ।', 'In a shared hisaab, phones on 3.2 or older show only ₹165; put the new version on every phone.')
+    ]);
+    return h;
+  };
+  function whatsNew33() {
+    return (S.prefs.week === 1 ? '<li>' + L('<b>📅 हफ़्ता अब सोमवार से</b> शुरू होता है: कैलेंडर और हफ़्ते वाला chart। कोई और दिन चाहिए तो <b>और → सेटिंग</b>।', '<b>📅 Weeks now start on Monday</b>: the calendar and the week chart. Want another day? <b>More → Settings</b>.') + '</li>' : '') +
+      '<li>' + L('<b>🧮 राशि का हिसाब याद रहता है</b>: 120+45 लिखें तो सूची में "120 + 45 = ₹165", कुल में ₹165। खर्च और आमदनी दोनों में।', '<b>🧮 The sum is kept</b>: type 120+45 and the list shows "120 + 45 = ₹165"; totals count ₹165. For expenses and income.') + '</li>' +
+      '<li>' + L('<b>+ − × ÷ cursor की जगह</b>: 200100 में 200 के बाद cursor रखकर + दबाएँ, बनेगा 200+100।', '<b>+ − × ÷ at the cursor</b>: in 200100 put the cursor after 200 and press +, it becomes 200+100.') + '</li>' +
+      '<li>' + L('Report की झलक में <b>💻 एक बार के खर्च</b> अलग (सबसे बड़े 5; सारे PDF और Excel में)।', 'The report preview shows <b>💻 one-time purchases</b> apart (the 5 biggest; all of them in the PDF and Excel).') + '</li>' +
+      '<li>' + L('<b>💡 सुझाव</b>: पहले दूसरी श्रेणी में लिखे laptop, AC, fridge जैसे बड़े खर्च एक साथ "एक बार का खर्च" बनाएँ, चाहें तो 🧰 घर के सामान में भी।', '<b>💡 Suggestion</b>: older big purchases (laptop, AC, fridge) written in another category become one-time purchases together, and can go into 🧰 things at home.') + '</li>';
+  }
+  const whatsNew31_33 = whatsNew31;
+  whatsNew31 = function () { return whatsNew33() + (String(S.prefs.seen || '') >= '3.2' ? '' : whatsNew31_33.apply(this, arguments)); };
   init();
 })();
 </script>
