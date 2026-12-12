@@ -354,9 +354,9 @@ details.faq p { margin: 6px 0 2px; font-size: 14px; color: var(--muted); }
 
 /* 1.2: faster entry */
 .flabel { font-size: 13px; color: var(--muted); font-weight: 600; }
-.calc-keys { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+.calc-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; }
 .calc-keys button { width: 40px; height: 34px; border-radius: 10px; border: 1px solid var(--rule); background: var(--paper); font-size: 18px; font-weight: 600; color: var(--accent); padding: 0; }
-.calc-out { margin-left: auto; font-weight: 700; font-size: 17px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.calc-out { margin-left: auto; font-weight: 700; font-size: 17px; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .catgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .catgrid .chip span { flex-direction: column; justify-content: center; gap: 2px; width: 100%; min-height: 62px; padding: 6px 2px; border-radius: 12px; font-size: 12.5px; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
 .catgrid .chip span span { font-size: 22px; line-height: 1; }
@@ -3741,9 +3741,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (s == null || e == null || s > v.length || (Math.min(s, e) === 0 && Math.max(s, e) >= v.length)) { s = v.length; e = v.length; }
     let left = v.slice(0, Math.min(s, e)).replace(/\s+$/, ''), right = v.slice(Math.max(s, e)).replace(/^\s+/, '');
     if (!left) return false;
-    left = left.replace(/[-+*/×÷−–xX]$/, '');
+    left = left.replace(/[-+*/×÷−–xX]+$/, '');
     if (!left) return false;
-    right = right.replace(/^[-+*/×÷−–xX]/, '');
+    right = right.replace(/^[-+*/×÷−–xX]+/, '');
     inp.value = left + sym + right;
     const at = left.length + 1;
     try { inp.focus(); inp.setSelectionRange(at, at); } catch (x) {}
@@ -3864,6 +3864,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const doc = { id: newId(), amount: amt(src), cat: src.cat, mode: src.mode, date: ymd(new Date()), note: src.note || '', member: src.member || null, created: Date.now(), example: false };
     if (src.tag) doc.tag = src.tag;
     if (src.sub) doc.sub = src.sub;
+    if (calcOk33(src)) doc.calc = src.calc;
     closeSheets();
     const n = new Date(); ui.view = { y: n.getFullYear(), m: n.getMonth() }; ui.filterCat = null;
     if (change(next => { next.entries.push(stampNew(next, doc)); clearNoSpend(next, doc.date); }))
@@ -9625,12 +9626,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const rows = list.slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (b.created || 0) - (a.created || 0));
       const shown = rows.slice(0, 40);
       h += '<table class="u4-rtab"><colgroup><col style="width:44px"><col><col style="width:30%"><col style="width:64px"></colgroup><thead><tr><th scope="col">' + L('तारीख', 'Date') + '</th><th scope="col">' + L('विवरण', 'Details') + '</th><th scope="col">' + L('श्रेणी', 'Category') + '</th><th scope="col" class="r">' + L('रक़म', 'Amount') + '</th></tr></thead><tbody>' +
-        shown.map(e => { const mn = memberName(e.member); return '<tr><td>' + Number(e.date.slice(8)) + ' ' + esc(MS(Number(e.date.slice(5, 7)) - 1)) + '</td><td>' + esc(e.note || nm(catOf(e))) + '<br><span style="color:var(--muted)">' + nm(MODE[e.mode] || MODE.upi) + (mn ? ' · ' + esc(mn) : '') + '</span></td><td>' + esc(nm(catOf(e))) + '</td><td class="r">' + nf0.format(Math.round(amt(e))) + '</td></tr>'; }).join('') +
+        shown.map(e => { const mn = memberName(e.member); return '<tr><td>' + Number(e.date.slice(8)) + ' ' + esc(MS(Number(e.date.slice(5, 7)) - 1)) + '</td><td>' + esc(e.note || nm(catOf(e))) + calcNote33(e) + '<br><span style="color:var(--muted)">' + nm(MODE[e.mode] || MODE.upi) + (mn ? ' · ' + esc(mn) : '') + '</span></td><td>' + esc(nm(catOf(e))) + '</td><td class="r">' + nf0.format(Math.round(amt(e))) + '</td></tr>'; }).join('') +
         '</tbody><tfoot><tr><th scope="row" colspan="3" style="text-align:left">' + L('कुल खर्च (' + rows.length + ')', 'Total spent (' + rows.length + ')') + '</th><td class="r">' + nf0.format(Math.round(total)) + '</td></tr></tfoot></table>';
       if (rows.length > shown.length) h += '<p class="hint" style="margin:0">' + L('झलक में पहले ' + shown.length + '; PDF और Excel में सब ' + rows.length + '।', 'The preview shows ' + shown.length + '; the PDF and Excel have all ' + rows.length + '.') + '</p>';
       const incs = incOfMonth(viewKey()).sort(incNewest);
       if (incs.length) h += '<table class="u4-rtab"><colgroup><col style="width:44px"><col><col style="width:30%"><col style="width:64px"></colgroup><thead><tr><th scope="col">' + L('तारीख', 'Date') + '</th><th scope="col">' + L('आमदनी', 'Income') + '</th><th scope="col">' + L('कहाँ से', 'Source') + '</th><th scope="col" class="r">' + L('रक़म', 'Amount') + '</th></tr></thead><tbody>' +
-        incs.map(x => { const mn = memberName(x.member); return '<tr><td>' + Number(x.date.slice(8)) + ' ' + esc(MS(Number(x.date.slice(5, 7)) - 1)) + '</td><td>' + esc(x.note || nm(INC[x.src] || INC.other)) + '<br><span style="color:var(--muted)">' + esc(nm(IMODE[x.mode] || IMODE.bank)) + (mn ? ' · ' + esc(mn) : '') + '</span></td><td>' + esc(nm(INC[x.src] || INC.other)) + '</td><td class="r">' + nf0.format(Math.round(x.amount)) + '</td></tr>'; }).join('') +
+        incs.map(x => { const mn = memberName(x.member); return '<tr><td>' + Number(x.date.slice(8)) + ' ' + esc(MS(Number(x.date.slice(5, 7)) - 1)) + '</td><td>' + esc(x.note || nm(INC[x.src] || INC.other)) + calcNote33(x) + '<br><span style="color:var(--muted)">' + esc(nm(IMODE[x.mode] || IMODE.bank)) + (mn ? ' · ' + esc(mn) : '') + '</span></td><td>' + esc(nm(INC[x.src] || INC.other)) + '</td><td class="r">' + nf0.format(Math.round(x.amount)) + '</td></tr>'; }).join('') +
         '</tbody><tfoot><tr><th scope="row" colspan="3" style="text-align:left">' + L('कुल आमदनी (' + incs.length + ')', 'Total income (' + incs.length + ')') + '</th><td class="r">' + nf0.format(Math.round(incSum(incs))) + '</td></tr></tfoot></table>';
     } else {
       h += '<table class="u4-rtab"><thead><tr><th scope="col">' + L('महीना', 'Month') + '</th><th scope="col" class="r">' + L('आमदनी', 'Income') + '</th><th scope="col" class="r">' + L('खर्च', 'Spent') + '</th><th scope="col" class="r">' + L('बचत', 'Saved') + '</th></tr></thead><tbody>' +
@@ -11285,7 +11286,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const b = ui.bulk;
     if (!b) return;
     const cat = $('bkCat') ? $('bkCat').value : '', mem = $('bkMem') ? $('bkMem').value : 'same', ids = Object.keys(b.sel);
-    const th33 = cat === 'once' && !!($('bkThing') && $('bkThing').checked), added33 = [];
+    const th33 = cat === 'once' && !!($('bkThing') && $('bkThing').checked), added33 = [], dis33 = S.prefs.dis ? S.prefs.dis.once33 : undefined;
     if (!ids.length) { toast(L('कोई खर्च नहीं चुना', 'Nothing selected')); return; }
     if (!cat && mem === 'same') { toast(L('नई श्रेणी या "किसके लिए" चुनें', 'Pick a new category or "for whom"')); return; }
     if (cat && !CAT[cat]) return;
@@ -11304,7 +11305,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       ui.bulk = null; ui.query = ''; render();
       toast(L(ids.length + ' खर्च बदले', ids.length + ' expenses changed'), UNDO(), () => {
         change(next => { eachOwn(next, e => { const w = before[e.id]; if (!w) return; e.cat = w.cat; e.member = w.member; if (w.sub) e.sub = w.sub; else delete e.sub; if (w.fuel) e.fuel = w.fuel; else delete e.fuel; if (w.thing) e.thing = w.thing; else delete e.thing; stampEdit(next, e); });
-          if (added33.length) next.things = (next.things || []).filter(t => added33.indexOf(t.id) < 0); });
+          if (added33.length) next.things = (next.things || []).filter(t => added33.indexOf(t.id) < 0);
+          if (b.once33) { next.prefs.dis = Object.assign({}, next.prefs.dis || {}); if (dis33) next.prefs.dis.once33 = dis33; else delete next.prefs.dis.once33; } });
       });
     }
   }
@@ -11968,11 +11970,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function calcOk33(x) { return !!(x && cleanCalc33(x.calc) && Math.abs(evalAmt(x.calc) - Number(x.amount)) < 0.01); }
   const calcSpaced33 = c => c.replace(/([+−×÷])/g, ' $1 ');
   const calcText33 = x => calcSpaced33(x.calc) + ' = ' + rs(Number(x.amount));
-  // saving an expense: the sum goes with it (not for a split bill, where the amount saved is one's own share)
+  // the report preview (p80): " (120 + 45 = ₹165)" after the note
+  function calcNote33(x) { return calcOk33(x) ? ' <span class="calc33">(' + esc(calcSpaced33(x.calc) + ' = ' + rs(Number(x.amount))) + ')</span>' : ''; }
+  // saving an expense: the sum goes with it when it gives the amount saved (so not for a split bill, which saves one's share)
   const entry15_33 = entry15;
   entry15 = function (doc, was) {
-    const split = !was && $('isSplit') && $('isSplit').checked;
-    const c = split ? '' : calcOf33($('amt').value);
+    const c = calcOf33($('amt').value);
     if (c && Math.abs(evalAmt(c) - Number(doc.amount)) < 0.01) doc.calc = c; else delete doc.calc;
     return entry15_33.apply(this, arguments);
   };
@@ -12009,17 +12012,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   };
   // search: "120" finds the expense written as 120+45
   const calcNums33 = x => calcOk33(x) ? x.calc.split(/[+−×÷]/) : [];
+  const calcHay33 = x => x.calc + ' ' + x.calc.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/');
   const searchMatch33 = searchMatch;
   searchMatch = function (e, toks) {
     if (searchMatch33.apply(this, arguments)) return true;
     const n = calcNums33(e);
-    return n.length > 0 && toks.every(t => n.indexOf(t) >= 0 || searchMatch33(e, [t]));
+    return n.length > 0 && toks.every(t => n.indexOf(t) >= 0 || calcHay33(e).indexOf(t) >= 0 || searchMatch33(e, [t]));
   };
   const incMatch33 = incMatch;
   incMatch = function (x, toks) {
     if (incMatch33.apply(this, arguments)) return true;
     const n = calcNums33(x);
-    return n.length > 0 && toks.every(t => n.indexOf(t) >= 0 || incMatch33(x, [t]));
+    return n.length > 0 && toks.every(t => n.indexOf(t) >= 0 || calcHay33(x).indexOf(t) >= 0 || incMatch33(x, [t]));
   };
   // the income form gets the same + − × ÷ keys and the "= ₹" next to them
   function ieCalcPreview33() {
@@ -12082,19 +12086,22 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // a note written again at a similar amount (a regular cost), not a repair linked to a thing, and only expenses that
   // were there before 3.3 first opened (a new one already gets 3.2's question). A one-time word anywhere in the note
   // counts ("Flipkart laptop"), even when another word decides the usual category.
-  const EMI_RE33 = /(^| )(emi|emis|kisht|kist|किस्त|किश्त|installment|instalment|rent|rental|kiraya|किराया|किराये|loan|लोन)( |$)/;
+  const EMI_RE33 = /(^| )(emis?|ईएमआई|install?ments?|kisht\S*|kist\S*|किस्त\S*|किश्त\S*|rents?|rental|kira[a-z]*|किराय\S*|किराए\S*|भाड़ा|भाडा|bhada|loans?|लोन)( |$)/;
+  // second review: train classes (2AC, 3AC), tickets, DTH / TV recharges are not purchases
+  const TRIP_RE33 = /(^| )([123]ac|ticket\S*|train|irctc|tatkal|flight|recharge|dth|plan|subscription|टिकट|रिचार्ज|ट्रेन)( |$)/;
+  const CUT33 = Date.UTC(2026, 11, 12, 18, 30); // 13 Dec 2026 00:00 IST, the 3.3 release
   const onceWord33 = n => KW.some(k => k.c === 'once' && (k.re ? k.re.test(n) : n.indexOf(k.w) >= 0));
   function onceCand33() {
     if (DEMO) return [];
     return cached('once33', () => {
-      const since = ymd(new Date(Date.now() - 3 * 366 * DAY_MS)), t = Number(S.prefs.dis && S.prefs.dis.once33) || 0, at = Number(S.prefs.at33) || Date.now();
+      const since = ymd(new Date(Date.now() - 3 * 366 * DAY_MS)), t = Number(S.prefs.dis && S.prefs.dis.once33) || 0, at = Math.min(Number(S.prefs.at33) || Date.now(), CUT33);
       const byNote = {};
       S.entries.forEach(e => { if (e.note) { const n = normNote(e.note); (byNote[n] = byNote[n] || []).push(e); } });
       return S.entries.filter(e => {
         if (!ONCE_FROM32[e.cat] || amt(e) < 5000 || !e.note || e.date < since || isFixed(e) || e.items || e.tag === 'gas' || e.thing || isArchivedDate(e.date)) return false;
         if ((e.created || 0) >= at || (t && (e.upd || e.created || 0) <= t) || (PRO && PRO.on() && !PRO.own(e))) return false;
         const n = normNote(e.note);
-        if (REPAIR_RE.test(n) || EMI_RE33.test(n) || !onceWord33(n)) return false;
+        if (REPAIR_RE.test(n) || EMI_RE33.test(n) || TRIP_RE33.test(n) || !onceWord33(n)) return false;
         return !(byNote[n] || []).some(x => x.id !== e.id && Math.abs(amt(x) - amt(e)) <= amt(e) * 0.3);
       }).sort((a, b) => amt(b) - amt(a));
     });
@@ -12102,7 +12109,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function onceRows33(rows, row) {
     const c = onceCand33();
     if (!c.length) return;
-    const top = c.slice(0, 3).map(e => esc(e.note.length > 24 ? e.note.slice(0, 23) + '…' : e.note) + ' ' + rs0(amt(e))).join(', ') + (c.length > 3 ? '…' : '');
+    const cut = s => { const a = Array.from(s); return a.length > 24 ? a.slice(0, 23).join('') + '…' : s; };
+    const top = c.slice(0, 3).map(e => esc(cut(e.note)) + ' ' + rs0(amt(e))).join(', ') + (c.length > 3 ? '…' : '');
     const one = c.length === 1;
     rows.splice(Math.min(rows.length, 2), 0, row(
       L(one ? '1 पुराना बड़ा खर्च एक बार की ख़रीद लगता है' : c.length + ' पुराने बड़े खर्च एक बार की ख़रीद लगते हैं', one ? '1 older big expense looks like a one-time purchase' : c.length + ' older big expenses look like one-time purchases'),
@@ -12143,7 +12151,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   help15 = function (sec) {
     let h = help15_33.apply(this, arguments);
     h += sec('🧮', L('राशि में हिसाब', 'Sums in the amount'), [
-      L('राशि में <b>120+45</b> जैसा हिसाब लिखें; बगल में <b>= ₹165</b> दिखता है। Phone के keyboard में + न हो तो राशि के नीचे वाले <b>+ − × ÷</b> बटन दबाएँ।', 'Type a sum like <b>120+45</b> in the amount; <b>= ₹165</b> shows next to it. If the phone\'s keyboard has no +, use the <b>+ − × ÷</b> keys below the amount.'),
+      L('राशि में <b>120+45</b> जैसा हिसाब लिखें; बगल में <b>= ₹165</b> दिखता है। Keyboard में + न हो (phone पर अक्सर नहीं होता) तो राशि के नीचे वाले <b>+ − × ÷</b> बटन दबाएँ।', 'Type a sum like <b>120+45</b> in the amount; <b>= ₹165</b> shows next to it. If the keyboard has no + (phones often don\'t), use the <b>+ − × ÷</b> keys below the amount.'),
       L('बटन वहीं लगता है जहाँ cursor है: ग़लती से <b>200100</b> लिख दिया, तो 200 के बाद cursor रखकर + दबाएँ, बनेगा <b>200+100</b>।', 'The key goes where the cursor is: typed <b>200100</b> by mistake? Put the cursor after 200 and press +, it becomes <b>200+100</b>.'),
       L('सेव करने पर हिसाब खर्च के साथ याद रहता है: सूची में <b>🧮 120 + 45 = ₹165</b>, कुल और बजट में ₹165 ही। खर्च खोलें तो राशि में फिर 120+45, आगे <b>+30</b> जोड़ सकते हैं। आमदनी में भी यही; PDF और Excel में नोट के बाद।', 'When saved, the sum stays with the expense: the list shows <b>🧮 120 + 45 = ₹165</b>, totals and budgets count ₹165. Open the expense and the amount reads 120+45 again, so you can add <b>+30</b>. The same for income; in the PDF and Excel after the note.'),
       L('साझा हिसाब में जिनके phone पर 3.2 या पुराना version है, उन्हें सिर्फ़ ₹165 दिखेगा; सब phones पर नया version लगाएँ।', 'In a shared hisaab, phones on 3.2 or older show only ₹165; put the new version on every phone.')
@@ -12155,7 +12163,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       '<li>' + L('<b>🧮 राशि का हिसाब याद रहता है</b>: 120+45 लिखें तो सूची में "120 + 45 = ₹165", कुल में ₹165। खर्च और आमदनी दोनों में।', '<b>🧮 The sum is kept</b>: type 120+45 and the list shows "120 + 45 = ₹165"; totals count ₹165. For expenses and income.') + '</li>' +
       '<li>' + L('<b>+ − × ÷ cursor की जगह</b>: 200100 में 200 के बाद cursor रखकर + दबाएँ, बनेगा 200+100।', '<b>+ − × ÷ at the cursor</b>: in 200100 put the cursor after 200 and press +, it becomes 200+100.') + '</li>' +
       '<li>' + L('Report की झलक में <b>💻 एक बार के खर्च</b> अलग (सबसे बड़े 5; सारे PDF और Excel में)।', 'The report preview shows <b>💻 one-time purchases</b> apart (the 5 biggest; all of them in the PDF and Excel).') + '</li>' +
-      '<li>' + L('<b>💡 सुझाव</b>: पहले दूसरी श्रेणी में लिखे laptop, AC, fridge जैसे बड़े खर्च एक साथ "एक बार का खर्च" बनाएँ, चाहें तो 🧰 घर के सामान में भी।', '<b>💡 Suggestion</b>: older big purchases (laptop, AC, fridge) written in another category become one-time purchases together, and can go into 🧰 things at home.') + '</li>';
+      '<li>' + L('<b>💡 सुझाव</b>: पहले दूसरी श्रेणी में लिखे laptop, AC, fridge जैसे बड़े खर्च एक साथ "एक बार का खर्च" बनाएँ, चाहें तो 🧰 घर के सामान में भी।', '<b>💡 Suggestion</b>: older big purchases (laptop, AC, fridge) written in another category can be made one-time purchases together, and added to 🧰 things at home.') + '</li>';
   }
   const whatsNew31_33 = whatsNew31;
   whatsNew31 = function () { return whatsNew33() + (String(S.prefs.seen || '') >= '3.2' ? '' : whatsNew31_33.apply(this, arguments)); };
