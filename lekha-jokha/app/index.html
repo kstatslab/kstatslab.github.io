@@ -1420,9 +1420,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // the name written inside every file the app makes; files from before 3.0 say 'ghar-ka-hisaab' and still open
   const APP_ID = 'lekha-jokha', OLD_APP_ID = 'ghar-ka-hisaab';
   const isOurFile = d => !!d && (d.app === APP_ID || d.app === OLD_APP_ID);
-  const VERSION = '3.4'; // 3.4 (versionCode 18): Kapil's list of 13-14 Dec 2026 (p90_v34.js): automatic Drive backup fixed (Android 14), several people on one spend, insurance and yearly-counted categories, built-in category names, the vehicle row. Before: 3.3 (versionCode 17): Kapil's list of 7-12 Dec 2026 (p89_v33.js): Monday-first weeks, sums kept with the amount, the operator at the cursor, one-time purchases in the report preview, old big purchases to one-time. Before: 3.2 (versionCode 16): the laptop / Windows app linked by a QR, QR invites (p84_qr.js, p85_web.js), with 3.1.1's list (p83_v311.js; 3.1.1 itself was not published).
+  const VERSION = '3.5'; // 3.5 (versionCode 19): the "only their own" role in a shared hisaab (p79_pro.js, p91_v35.js; Kapil's item 12). Before: 3.4 (versionCode 18): Kapil's list of 13-14 Dec 2026 (p90_v34.js): automatic Drive backup fixed (Android 14), several people on one spend, insurance and yearly-counted categories, built-in category names, the vehicle row. Before: 3.3 (versionCode 17): Kapil's list of 7-12 Dec 2026 (p89_v33.js): Monday-first weeks, sums kept with the amount, the operator at the cursor, one-time purchases in the report preview, old big purchases to one-time. Before: 3.2 (versionCode 16): the laptop / Windows app linked by a QR, QR invites (p84_qr.js, p85_web.js), with 3.1.1's list (p83_v311.js; 3.1.1 itself was not published).
   // The "what's new" card: 3.2's list (with 3.1.1's and 3.1's for someone who has not seen those).
-  const NEWS_V = '3.4';
+  const NEWS_V = '3.5';
   // 3.1 (versionCode 14): Kapil's list of 6-21 Nov 2026. 3.0 (code 13), the published name: लेखा-जोखा Pro, one free app with live sharing and the Google Drive backup. 2.1 was never published; 2.0 (code 12) held the internal batches 1.2 to 1.5
 
   // ---------- Small helpers ----------
@@ -1641,6 +1641,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   // Mark an entry as new or changed on this phone, so family phones take this copy.
+  // 3.5 review: the month a fixed cost's entry belongs to (from its id r_<rule>_<YYYY-MM>), even when its date was moved
+  const recKey = e => { const m = /^r_.*_(\d{4}-\d{2})$/.exec(String((e && e.id) || '')); return m ? m[1] : String((e && e.date) || '').slice(0, 7); };
   function stampNew(next, e) { const t = Date.now(), d = next.device ? next.device.id : undefined; e.by = e.by || d; e.ed = d; e.created = e.created || t; e.upd = t; return e; }
   function stampEdit(next, e) { e.ed = next.device ? next.device.id : undefined; e.upd = Math.max(Date.now(), (e.upd || 0) + 1); return e; }
   // Writing an expense for a day removes its "no spending" mark.
@@ -2445,12 +2447,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     if (!ui.svc || !S.services.some(x => x.id === ui.svc)) ui.svc = S.services[0].id;
     const y = ui.view.y, m = ui.view.m, k = keyOf(y, m), now = new Date(), todayStr = ymd(now), curKey = keyOf(now.getFullYear(), now.getMonth());
-    const monthAmt = mk => mk.billed[k] ? mk.billed[k].amount : k === curKey ? svcSum(mk, y, m, now.getDate()).amt : k > curKey ? 0 : svcSum(mk, y, m).amt;
+    // 3.5 review: a bill entry changed or removed in Spends shows as it is now
+    const billAmt = (mk, kk) => { const id = svcEntryId(mk, kk), e = S.entries.find(x => x.id === id); return e ? e.amount : S.deleted[id] ? 0 : mk.billed[kk].amount; };
+    const monthAmt = mk => mk.billed[k] ? billAmt(mk, k) : k === curKey ? svcSum(mk, y, m, now.getDate()).amt : k > curKey ? 0 : svcSum(mk, y, m).amt;
     if (S.services.length > 1) h += '<div class="pills">' + S.services.map(mk => '<button class="pill" data-act="svc-pick:' + esc(mk.id) + '" aria-pressed="' + (mk.id === ui.svc) + '">' + SVC[mk.kind].ic + ' ' + esc(svcName(mk)) + ' <span class="num" style="opacity:.8">' + rs0(monthAmt(mk)) + '</span></button>').join('') + '</div>';
     const mk = S.services.find(x => x.id === ui.svc), K = SVC[mk.kind], u = svcUnit(mk), billed = mk.billed[k];
     h += '<div class="sec-head"><h3 class="sub">' + K.ic + ' ' + esc(svcName(mk)) + '</h3><button class="link" data-act="svc-set:' + esc(mk.id) + '">' + rs0(mk.rate) + L(' प्रति ', ' per ') + u + (mk.sun ? L(' (रविवार ', ' (Sun ') + rs0(mk.sun) + ')' : '') + L(' · बदलें', ' · edit') + '</button></div>';
     if (k < mk.start.slice(0, 7)) h += '<p class="hint">' + L('यह हिसाब ' + kLabel(mk.start.slice(0, 7)) + ' से शुरू हुआ।', 'This record started in ' + kLabel(mk.start.slice(0, 7)) + '.') + '</p>';
-    else if (billed) h += '<div class="hint">' + L('कुल <b>' + fmtQ(billed.liters) + ' ' + u + ' · ' + rs0(billed.amount) + '</b> · बिल 1 ' + MN((m + 1) % 12) + ' को खर्च में जुड़ा', 'Total <b>' + fmtQ(billed.liters) + ' ' + u + ' · ' + rs0(billed.amount) + '</b> · bill added on 1 ' + MS((m + 1) % 12)) + '</div>';
+    else if (billed && S.deleted[svcEntryId(mk, k)] && !S.entries.some(x => x.id === svcEntryId(mk, k))) h += '<div class="hint">' + L('कुल <b>' + fmtQ(billed.liters) + ' ' + u + '</b> · इस महीने के बिल वाली entry हिसाब से हटा दी गई है', 'Total <b>' + fmtQ(billed.liters) + ' ' + u + '</b> · this month\'s bill entry was removed from Spends') + '</div>'; // fix review
+    else if (billed) h += '<div class="hint">' + L('कुल <b>' + fmtQ(billed.liters) + ' ' + u + ' · ' + rs0(billAmt(mk, k)) + '</b> · बिल 1 ' + MN((m + 1) % 12) + ' को खर्च में जुड़ा', 'Total <b>' + fmtQ(billed.liters) + ' ' + u + ' · ' + rs0(billAmt(mk, k)) + '</b> · bill added on 1 ' + MS((m + 1) % 12)) + '</div>';
     else if (k === curKey) {
       const dim = daysIn(y, m), sofar = svcSum(mk, y, m, now.getDate()), rest = svcSum(mk, y, m, dim, now.getDate() + 1);
       h += '<div class="hint">' + L('अब तक <b>' + fmtQ(sofar.L) + ' ' + u + ' · ' + rs0(sofar.amt) + '</b>', 'So far <b>' + fmtQ(sofar.L) + ' ' + u + ' · ' + rs0(sofar.amt) + '</b>') + (mk.qty > 0 ? L(' · महीने का अनुमान ', ' · month forecast ') + rs0(sofar.amt + (now.getDate() < dim ? rest.amt : 0)) : '') + '</div>';
@@ -2470,7 +2475,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     // last six months of this service's bills
     const ks = []; let kk = k; for (let i = 0; i < 6; i++) { ks.unshift(kk); kk = prevKey(kk); }
-    const vals = ks.map(x => { if (x < mk.start.slice(0, 7) || x > curKey) return 0; const [yy, mm] = x.split('-').map(Number); return mk.billed[x] ? mk.billed[x].amount : x === curKey ? svcSum(mk, yy, mm - 1).amt : svcSum(mk, yy, mm - 1).amt; });
+    const vals = ks.map(x => { if (x < mk.start.slice(0, 7) || x > curKey) return 0; const [yy, mm] = x.split('-').map(Number); return mk.billed[x] ? billAmt(mk, x) : x === curKey ? svcSum(mk, yy, mm - 1).amt : svcSum(mk, yy, mm - 1).amt; });
     if (vals.filter(v => v > 0).length > 1) {
       h += '<h3 class="sub">' + L('हर महीने का बिल', 'Bill each month') + '</h3>' + chartBox('svcChart', el => barChart(el, {
         labels: ks.map(x => MS(Number(x.slice(5)) - 1)), values: vals, top: 'all', H: 150, aria: L('हर महीने का बिल', 'Bill each month'),
@@ -2519,6 +2524,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     h += staffYearHTML(st);
     // leave over the last six months
     const ks = []; let kk = k; for (let i = 0; i < 6; i++) { ks.unshift(kk); kk = prevKey(kk); }
+    // 3.5 review: no months before the helper started
+    while (ks.length > 1 && ks[0] < st.start.slice(0, 7)) ks.shift();
     const lv = ks.map(x => { const s2 = staffMonth(st, x, x === curC ? now.getDate() : null); return s2 ? s2.leave : 0; });
     if (ks.filter(x => x >= st.start.slice(0, 7)).length > 1) h += '<h3 class="sub">' + L('छुट्टियाँ, पिछले 6 महीने', 'Leave, last 6 months') + '</h3>' + chartBox('staffChart', el => barChart(el, {
       labels: ks.map(x => MS(Number(x.slice(5)) - 1)), values: lv, top: 'all', H: 140, fmt: v => fmtQ(v), aria: L('हर महीने की छुट्टियाँ', 'Leave each month'),
@@ -3218,9 +3225,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       next.entries = next.entries.filter(e => e.id !== gone.id);
       markDeleted(next, gone.id);
       toTrash(next, gone);
-      if (gone.rec) { const r = next.recurring.find(x => x.id === gone.rec); if (r) r.skip[gone.date.slice(0, 7)] = true; }
+      if (gone.rec) { const r = next.recurring.find(x => x.id === gone.rec); if (r) r.skip[recKey(gone)] = true; }
     });
-    if (ok) toast(L('खर्च हटा दिया गया (30 दिन कूड़ेदान में)', 'Expense deleted (30 days in the recycle bin)'), UNDO(), () => { change(next => { next.trash = next.trash.filter(z => z.e.id !== gone.id); delete next.deleted[gone.id]; next.entries.push(stampEdit(next, Object.assign({}, gone))); if (gone.rec) { const r = next.recurring.find(x => x.id === gone.rec); if (r) delete r.skip[gone.date.slice(0, 7)]; } }); });
+    if (ok) toast(L('खर्च हटा दिया गया (30 दिन कूड़ेदान में)', 'Expense deleted (30 days in the recycle bin)'), UNDO(), () => { change(next => { next.trash = next.trash.filter(z => z.e.id !== gone.id); delete next.deleted[gone.id]; next.entries.push(stampEdit(next, Object.assign({}, gone))); if (gone.rec) { const r = next.recurring.find(x => x.id === gone.rec); if (r) delete r.skip[recKey(gone)]; } }); });
   });
 
   // Recurring sheet
@@ -3539,6 +3546,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   });
   function cycleStaffDay(date) {
     const id = ui.staff;
+    // 3.5 review: a day in a salary month already paid stays as it was (the paid amount would no longer match)
+    const st0 = S.staff.find(x => x.id === id), k0 = st0 ? cycleKeyOf34(st0, date) : '', sm0 = st0 && k0 ? staffMonth(st0, k0) : null;
+    if (sm0 && sm0.paid) { toast(L(MN(sm0.m) + ' का वेतन दिया जा चुका है; उसकी हाज़िरी अब नहीं बदलती', 'The salary for ' + MN(sm0.m) + ' is already paid; its attendance no longer changes')); return; }
     change(next => {
       const st = next.staff.find(x => x.id === id);
       if (!st) return;
@@ -3549,16 +3559,22 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function openPay(kind) {
     const st = S.staff.find(x => x.id === ui.staff);
     if (!st) return;
-    const k = viewKey(), sm = staffMonth(st, k);
+    let k = viewKey(), sm = staffMonth(st, k), moved = false;
     if (!sm) return;
+    // 3.5 review: an advance given on a month already paid is cut from the first salary month not yet paid (given today)
+    if (kind === 'adv' && sm.paid) {
+      let kk = k, s2 = sm;
+      for (let i = 0; i < 24 && s2 && s2.paid; i++) { kk = nextKey(kk); s2 = staffMonth(st, kk); }
+      if (s2 && !s2.paid) { k = kk; sm = s2; moved = true; }
+    }
     payCtx = { kind, id: st.id, k };
-    $('payTitle').textContent = kind === 'adv' ? L(st.name + ' को एडवांस', 'Advance to ' + st.name) : L(st.name + ' का ' + MN(sm.m) + ' का वेतन', st.name + ': salary for ' + MN(sm.m)) + (sm.cyc ? ' (' + dmy(sm.fromD) + ' – ' + dmy(sm.toD) + ')' : '');
+    $('payTitle').textContent = kind === 'adv' ? L(st.name + ' को एडवांस', 'Advance to ' + st.name) + (moved ? L(' (' + MN(sm.m) + ' के वेतन से)', ' (from ' + MN(sm.m) + '\'s salary)') : '') : L(st.name + ' का ' + MN(sm.m) + ' का वेतन', st.name + ': salary for ' + MN(sm.m)) + (sm.cyc ? ' (' + dmy(sm.fromD) + ' – ' + dmy(sm.toD) + ')' : '');
     const rows = kind === 'adv' ? [[L('महीने का वेतन', 'Monthly salary'), rs0(st.salary)], [L('इस महीने पहले दिया एडवांस', 'Advance already given this month'), rs0(sm.adv)]]
       : [[L('वेतन', 'Salary') + (sm.cyc ? '' : sm.from > 1 ? L(' (' + sm.from + ' तारीख से)', ' (from day ' + sm.from + ')') : ''), rs0(sm.base)], [L('छुट्टी ' + fmtQ(sm.leave) + ' (माफ़ ' + st.leaves + ')', 'Leave ' + fmtQ(sm.leave) + ' (' + st.leaves + ' free)'), sm.deduct ? '-' + rs0(sm.deduct) : '₹0'], [L('एडवांस', 'Advance'), sm.adv ? '-' + rs0(sm.adv) : '₹0']].concat(sm.emi ? [[L('एडवांस की किश्त', 'Advance instalment'), '-' + rs0(sm.emi)]] : []);
     $('payCalc').innerHTML = rows.map(r => '<div><span>' + r[0] + '</span><span>' + r[1] + '</span></div>').join('') + (kind === 'adv' ? '' : '<div class="tot"><span>' + L('बनता है', 'Works out to') + '</span><span>' + rs0(Math.max(0, sm.due)) + '</span></div>');
     $('payAmt').value = kind === 'adv' ? '' : String(Math.max(0, sm.due));
     const today = ymd(new Date());
-    $('payDt').value = kind === 'adv' && (sm.cyc ? sm.toD < today : k < curKeyNow()) ? (sm.cyc ? sm.toD : k + '-' + pad(sm.dim)) : today;
+    $('payDt').value = kind === 'adv' && !moved && (sm.cyc ? sm.toD < today : k < curKeyNow()) ? (sm.cyc ? sm.toD : k + '-' + pad(sm.dim)) : today;
     setRadio('pmode', st.mode);
     $('payErr').textContent = '';
     u4PlanShow(kind, st, sm);
@@ -3880,6 +3896,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (src.tag) doc.tag = src.tag;
     if (memsOf34(src).length > 1) { doc.mems = memsOf34(src); doc.member = doc.mems[0]; } // 3.4: the same people
     if (src.sub) doc.sub = src.sub;
+    if (src.fuel && src.fuel.v && VEHCAT34[src.cat]) doc.fuel = { v: src.fuel.v }; // 3.5 review: a vehicle's insurance / EMI keeps its vehicle
     if (calcOk33(src)) doc.calc = src.calc;
     closeSheets();
     const n = new Date(); ui.view = { y: n.getFullYear(), m: n.getMonth() }; ui.filterCat = null;
@@ -4117,10 +4134,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         if (g.next) { let d = addDays(g.next, -3); if (d < today) d = addDays(today, 1); push('gas_' + g.last.id, atTime(d, 10), L('🔥 गैस सिलेंडर बुक करें', '🔥 Book a gas cylinder'), L('पिछला ' + dmy(g.last.date) + ' को आया था; एक सिलेंडर लगभग ' + g.avg + ' दिन चलता है।', 'The last one came on ' + dmy(g.last.date) + '; one lasts about ' + g.avg + ' days.'), 'gas'); }
       }
       if (n.salary && S.staff.length) {
-        const ck = curKeyNow(), mi = Number(ck.slice(5)) - 1, cal = S.staff.filter(s => !payDayOn34(s));
+        const ck = curKeyNow(), mi = Number(ck.slice(5)) - 1, owes = (s, k) => { const sm = staffMonth(s, k); return !!sm && !sm.paid; }; // 3.5 review: not for a month paid early, nor before the helper starts
+        const cal = S.staff.filter(s => !payDayOn34(s) && owes(s, ck));
         if (cal.length) push('sal_' + ck, atTime(nextKey(ck) + '-01', 10), L('🧹 वेतन का दिन', '🧹 Salary day'), L(cal.map(s => s.name).join(', ') + ' का ' + MN(mi) + ' का वेतन बन गया। App बताएगा कितना देना है।', MN(mi) + ' salary for ' + cal.map(s => s.name).join(', ') + ' is due. The app shows how much.'), 'staff');
         // 3.4: a helper whose salary month runs from another day (5th to the 4th): reminded on the day it ends
-        S.staff.filter(payDayOn34).forEach(s => { const c = curCycle34(s), d = cycStart34(s, nextKeyOf(c)); push('sal_' + s.id + '_' + c, atTime(d, 10), L('🧹 वेतन का दिन', '🧹 Salary day'), L(s.name + ' का वेतन (' + dmy(cycStart34(s, c)) + ' – ' + dmy(addDays(d, -1)) + ') बन गया। App बताएगा कितना देना है।', s.name + '\'s salary (' + dmy(cycStart34(s, c)) + ' – ' + dmy(addDays(d, -1)) + ') is due. The app shows how much.'), 'staff'); });
+        S.staff.filter(s => payDayOn34(s) && owes(s, curCycle34(s))).forEach(s => { const c = curCycle34(s), d = cycStart34(s, nextKeyOf(c)); push('sal_' + s.id + '_' + c, atTime(d, 10), L('🧹 वेतन का दिन', '🧹 Salary day'), L(s.name + ' का वेतन (' + dmy(cycStart34(s, c)) + ' – ' + dmy(addDays(d, -1)) + ') बन गया। App बताएगा कितना देना है।', s.name + '\'s salary (' + dmy(cycStart34(s, c)) + ' – ' + dmy(addDays(d, -1)) + ') is due. The app shows how much.'), 'staff'); });
         const due = staffDue();
         if (due.length) push('saldue_' + due[0].st.id + '_' + due[0].sm.k, atTime(addDays(today, 1), 10), L('🧹 वेतन देना बाकी', '🧹 Salary still due'), due.map(x => x.st.name + ' (' + MN(x.sm.m) + ') ' + rs0(x.sm.due)).join(', '), 'staff');
       }
@@ -4295,7 +4313,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     switch (g) {
       case 'add': ui.tab = 'home'; ui.query = ''; ui.view = { y: n.getFullYear(), m: n.getMonth() }; render(); openEntry(null); break;
       case 'nospend': markNoSpend(); break;
-      case 'staff': case 'gas': case 'dates': case 'ration': case 'svc': case 'rec': ui.view = { y: n.getFullYear(), m: n.getMonth() }; gotoSec(g); break;
+      case 'staff': {
+        // 3.5 review: "salary day" / "salary still due" opens the month whose salary is due (the oldest), not today's
+        ui.view = { y: n.getFullYear(), m: n.getMonth() };
+        const due = staffDue().slice().sort((a, b) => (a.sm.k < b.sm.k ? -1 : a.sm.k > b.sm.k ? 1 : 0));
+        if (due.length) gotoSec('staff', due[0].st.id + ':' + due[0].sm.k); else gotoSec(g);
+        break;
+      }
+      case 'gas': case 'dates': case 'ration': case 'svc': case 'rec': ui.view = { y: n.getFullYear(), m: n.getMonth() }; gotoSec(g); break;
       case 'fixed': ui.view = { y: n.getFullYear(), m: n.getMonth() }; goTab('fixed'); break;
       case 'budget': goTab('budget'); break;
       case 'money': goTab('money'); break;
@@ -5547,7 +5572,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       next.trash = next.trash.filter(z => z.e.id !== id);
       delete next.deleted[id];
       if (!next.entries.some(z => z.id === id)) next.entries.push(stampEdit(next, Object.assign({}, e)));
-      if (e.rec) { const r = next.recurring.find(z => z.id === e.rec); if (r) delete r.skip[e.date.slice(0, 7)]; }
+      if (e.rec) { const r = next.recurring.find(z => z.id === e.rec); if (r) delete r.skip[recKey(e)]; }
     })) toast(L('खर्च वापस आ गया: ', 'Restored: ') + rs0(amt(e)) + ' · ' + dmy(e.date));
   }
 
@@ -6719,6 +6744,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   //   - Messages are numbered by the relay; a phone applies them strictly in order from where it stopped, so nothing
   //     in between can be skipped. What this phone still has to send is a list of changed ids kept on the phone,
   //     not a clock time, so a phone with a wrong clock still sends everything.
+  //   - 3.5 (Kapil, 13-14 Dec 2026: "सारा hisab main phone पर, linked phone पर sirf उसी का"): a fourth role, "only their own"
+  //     (roster role 'own'; to the relay it is an 'edit' phone). Such a phone never gets the book key. The owner's phone makes
+  //     it a key of its own (b.ow[dev].k) and the two talk on their own channel in the same room: a message box with
+  //     o = that phone's device id, locked with that key. The phone sends everything it writes there (its old expenses too,
+  //     the first time) and sees only its own expenses. The owner's phone is the hub: what comes on the channel goes into
+  //     its hisaab and on to the others under the book key; a change or removal of that phone's expenses made anywhere
+  //     (owner, family, laptop) goes back on the channel, with the owner's members, own categories (and their names) and
+  //     vehicles. Budgets, income and everything private stay on that phone. Older phones cannot take this role.
   PRO = (function () {
     const RELAY = String((typeof window.LJ_RELAY === 'string' && window.LJ_RELAY) || 'https://lekha-jokha-sync.kstatslab.workers.dev').replace(/\/+$/, '');
     const WSBASE = RELAY.replace(/^http/, 'ws');
@@ -6732,7 +6765,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const INVITE_MS = 2 * DAY_MS;
     const MAX_PHONES = 6;   // one shared hisaab: the owner's phone and 5 more, like a Google family (the relay refuses a 7th too)
     const LABEL = { partner: { hi: 'साथी (partner)', en: 'Partner', ic: '💑' }, family: { hi: 'परिवार', en: 'Family', ic: '🏠' }, friend: { hi: 'दोस्त', en: 'Friend', ic: '🤝' }, self: { hi: 'शुरू करने वाले', en: 'Started it', ic: '⭐' }, mine: { hi: 'मेरा device', en: 'My device', ic: '💻' } };
-    const ROLE = { owner: { hi: 'सब कुछ, लोगों को जोड़/हटा सकते हैं', en: 'Everything, adds and removes people' }, edit: { hi: 'लिख/बदल सकते हैं', en: 'Can write and change' }, view: { hi: 'सिर्फ़ देख सकते हैं', en: 'Can only see' } };
+    const ROLE = { owner: { hi: 'सब कुछ, लोगों को जोड़/हटा सकते हैं', en: 'Everything, adds and removes people' }, edit: { hi: 'लिख/बदल सकते हैं', en: 'Can write and change' }, view: { hi: 'सिर्फ़ देख सकते हैं', en: 'Can only see' },
+      own: { hi: 'सिर्फ़ अपना हिसाब (मुख्य phone पर जाता है)', en: 'Only their own (goes to the main phone)' } };
+    const OWN_V = '3.5'; // the app version a phone needs for the "only their own" role
     const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
     const SESSION0 = Date.now();
 
@@ -6850,7 +6885,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       try { raw = nat('syncLoad') ? NATIVE.syncLoad() : lsGet('lj-sync'); } catch (e) { raw = null; }
       try { const o = JSON.parse(raw || 'null'); if (o && o.v === 1) P = { v: 1, id: o.id || null, book: o.book || null, joining: o.joining || null }; } catch (e) {}
       if (P.book) { P.book.dirty = P.book.dirty || { e: {}, d: {} }; P.book.pendInv = P.book.pendInv || {}; P.book.keyed = P.book.keyed || {}; P.book.who = P.book.who && typeof P.book.who === 'object' ? P.book.who : {};
-        ['sk', 'sh', 'sd', 'sa', 'si', 'st', 'sr'].forEach(f => { if (!P.book[f] || typeof P.book[f] !== 'object') P.book[f] = {}; }); P.book.se = Number(P.book.se) || 0; }
+        ['sk', 'sh', 'sd', 'sa', 'si', 'st', 'sr', 'ow'].forEach(f => { if (!P.book[f] || typeof P.book[f] !== 'object') P.book[f] = {}; }); P.book.se = Number(P.book.se) || 0; }
     }
     function saveP() {
       const s = JSON.stringify(P);
@@ -6860,6 +6895,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (P.id && P.id.sk && P.id.dk) return;
       const s = await sub().generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
       const d = await sub().generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+      // 3.5 final review: on the laptop the page starts the link screen before the saved state is read; the identity loaded
+      // meanwhile is kept (a new one would unlink the laptop and wipe its copy on every reload, since 3.2)
+      if (P.id && P.id.sk && P.id.dk) return;
       P.id = { dev: 'p' + b32(16), sk: await sub().exportKey('jwk', s.privateKey), spub: b64u(await sub().exportKey('raw', s.publicKey)),
         dk: await sub().exportKey('jwk', d.privateKey), dpub: b64u(await sub().exportKey('raw', d.publicKey)) };
       saveP();
@@ -6870,12 +6908,26 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     function newBook(room, role, name) {
       return { room, role, name: name || '', epoch: 0, keys: {}, odh: null, since: 0, mark: { mh: '', ch: '' }, dirty: { e: {}, d: {} }, roster: { list: [], at: 0 },
-        rosterSent: false, keyed: {}, pendInv: {}, invites: [], joins: [], snap: false, at: Date.now(), last: 0, who: {}, sk: {}, se: 0, sh: {}, sd: {}, sa: {}, sp: null, si: {}, st: {}, sr: {} };
+        rosterSent: false, keyed: {}, pendInv: {}, invites: [], joins: [], snap: false, at: Date.now(), last: 0, who: {}, sk: {}, se: 0, sh: {}, sd: {}, sa: {}, sp: null, si: {}, st: {}, sr: {}, ow: {} };
+    }
+    // 3.5: on the owner's phone, one record per "only their own" phone: its key, its hisaab id (learnt from what it sends),
+    // the ids of its expenses, and what that phone already has (so nothing is sent twice)
+    function ensureOw(b, dev) {
+      b.ow = b.ow && typeof b.ow === 'object' ? b.ow : {};
+      if (!b.ow[dev]) b.ow[dev] = { k: b64u(rnd(32)), hid: '', ids: {}, sent: { e: {}, d: {} }, snap: false, mark: { mh: '', ch: '', vh: '' } };
+      return b.ow[dev];
+    }
+    const hasOwn = b => !!b && b.role === 'owner' && b.roster.list.some(y => y.role === 'own');
+    const ownOk = v => typeof v === 'string' && /^\d{1,2}(\.\d{1,2}){1,2}$/.test(v) && !verLess34(v, OWN_V);
+    async function ownKey(b, dev) {
+      const raw = b.ow[dev].k, id = 'o|' + b.room + '|' + dev + '|' + raw;
+      if (!bookKeys[id]) bookKeys[id] = await sub().importKey('raw', unb64u(raw), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+      return bookKeys[id];
     }
     // the phone owner's member name; else Pro's entry name (optional) or the email's first part (PRO.cloud.me)
     const myName = () => { const o = S.device && S.device.owner ? memberName(S.device.owner) : ''; return o || (PRO && PRO.cloud && typeof PRO.cloud.me === 'function' ? PRO.cloud.me() : '') || ''; };
     const meDev = () => (P.id ? P.id.dev : '');
-    const personName = dev => { const b = P.book; const m = b && b.roster.list.find(x => x.dev === dev); return m ? m.name : ''; };
+    const personName = dev => { const b = P.book; const m = b && b.roster.list.find(x => x.dev === dev); return m ? m.name : (b && b.own && dev && dev === b.ownerDev ? b.ownerName || '' : ''); };
     // who wrote an expense, in a shared hisaab: every phone tells its own hisaab id and name with what it sends
     const myHid = () => (S.device && S.device.id) || '';
     function writer(e) {
@@ -6894,6 +6946,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const dev = b.whoDev && b.whoDev[e.by];
       return !!dev && b.roster.list.some(y => y.dev === dev && (y.role === 'owner' || y.label === 'mine'));
     }
+    // 3.5 final review: a phone that updated gets the list of people again (an older version showed new roles as "can write")
+    let rosterAgain35 = false;
     function learnWho(p, frm) {
       const b = P.book;
       if (!b || !p) return false;
@@ -6905,7 +6959,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       // 3.2: which device writes as which hisaab (to know this person's own devices' expenses)
       if (p.me && ok(p.me.d, 'x') && p.me.d !== myHid() && DEV_RE.test(String(frm || ''))) { b.whoDev = b.whoDev || {}; if (b.whoDev[p.me.d] !== frm && Object.keys(b.whoDev).length < 60) { b.whoDev[p.me.d] = frm; ch = true; } }
       // 3.4: the app version of the device that sent this (3.3 and older send none)
-      if (p.me && DEV_RE.test(String(frm || ''))) { const v = typeof p.me.v === 'string' && /^\d{1,2}(\.\d{1,2}){1,2}$/.test(p.me.v) ? p.me.v : 'old'; b.ver = b.ver && typeof b.ver === 'object' ? b.ver : {}; if (b.ver[frm] !== v && Object.keys(b.ver).length < 60) { b.ver[frm] = v; ch = true; } }
+      if (p.me && DEV_RE.test(String(frm || ''))) { const v = typeof p.me.v === 'string' && /^\d{1,2}(\.\d{1,2}){1,2}$/.test(p.me.v) ? p.me.v : 'old'; b.ver = b.ver && typeof b.ver === 'object' ? b.ver : {}; if (b.ver[frm] !== v && Object.keys(b.ver).length < 60) { if (b.role === 'owner' && b.ver[frm]) rosterAgain35 = true; b.ver[frm] = v; ch = true; } }
       if (p.who && typeof p.who === 'object') Object.keys(p.who).slice(0, 60).forEach(k => {
         if (ok(k, p.who[k]) && k !== myHid() && !own(b.who, k) && Object.keys(b.who).length < 60) { b.who[k] = p.who[k].slice(0, 40); ch = true; }
       });
@@ -7035,7 +7089,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           return;
         case 'ready':
           C.ready = true; C.retry = 0; C.caught = false; C.firstLoad = b.since === 0 ? 1 : 0; C.gotNew = 0;
-          if (m.role && own(ROLE, m.role) && m.role !== b.role) { b.role = m.role; saveP(); }
+          if (m.role && own(ROLE, m.role) && m.role !== 'own' && m.role !== b.role) { b.role = m.role; saveP(); }
+          // 3.5: an "only their own" phone takes what comes on its channel from the owner's phone only
+          if (typeof m.owner === 'string' && DEV_RE.test(m.owner) && b.ownerDev !== m.owner) { b.ownerDev = m.owner; saveP(); }
           setStatus('live');
           clearInterval(C.pingT);
           // a connection that has gone quiet (phone network changed) is dropped and made again
@@ -7050,6 +7106,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           // the book keys sealed for this phone, sent before the history
           let got = false;
           for (const r of (m.rows || [])) if (await gotKey(r)) got = true;
+          // 3.5: an "only their own" phone reads only its own channel, which starts with its key: the family's history
+          // before that (locked with a key it never gets) is not fetched
+          if (b.own && !b.since && b.k0 > 1) { b.since = b.k0 - 1; got = true; }
           if (got) saveP();
           return;
         }
@@ -7116,14 +7175,33 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const todo = rows.filter(r => r.seq > b.since).sort((x, y) => x.seq - y.seq);
       let keysNew = false;
       for (const r of todo) if (r.k === 'key' && await gotKey(r)) keysNew = true;
-      const pays = [], selfs = [];
-      let upto = b.since, stuck = false;
+      const pays = [], selfs = [], owns = [];
+      let upto = b.since, stuck = false, ov = null, oc = null;
       for (const r of todo) {
         if (r.k !== 'key') {
           let box = null;
           try { box = JSON.parse(r.body); } catch (e) { box = null; }
           const e = box ? Number(box.e) : 0;
-          if (box && Number(box.s) > 0) {
+          if (box && typeof box.o === 'string') {
+            // 3.5: the channel of one "only their own" phone (o = that phone); everyone else passes it by
+            if (r.k === 'd' && e > 0 && typeof box.iv === 'string' && typeof box.ct === 'string' && r.frm !== meDev()) {
+              if (b.own && box.o === meDev() && r.frm === b.ownerDev) {
+                const key = b.keys[e] ? await bookKey(b.room, e) : null;
+                if (!key) { if (e > (b.epoch || 0)) { stuck = true; break; } }
+                else {
+                  let p = null;
+                  try { p = await unseal(key, box, b.room + '|o|' + meDev() + '|' + e + '|d'); } catch (x) { p = null; }
+                  if (p) { pays.push({ p, frm: r.frm }); if (Array.isArray(p.ov)) ov = p.ov; if (p.catOpts && typeof p.catOpts === 'object') oc = p.catOpts; }
+                }
+              } else if (b.role === 'owner' && b.ow && b.ow[box.o] && r.frm === box.o && b.roster.list.some(y => y.dev === box.o && y.role === 'own')) {
+                let p = null;
+                try { p = await unseal(await ownKey(b, box.o), box, b.room + '|o|' + box.o + '|' + e + '|u'); } catch (x) { p = null; }
+                if (p) owns.push({ p, frm: r.frm });
+              }
+            }
+          } else if (b.own) {
+            // 3.5: the family's messages are locked with the book key, which this phone does not have
+          } else if (box && Number(box.s) > 0) {
             // 3.2: a private part from one of this person's own devices; phones without the self key (family) skip it
             const sk = Number(box.s);
             if (r.k === 'd' && b.sk[sk] && typeof box.iv === 'string' && typeof box.ct === 'string') {
@@ -7145,8 +7223,21 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         upto = r.seq;
       }
       if (pays.length && !applyPays(pays)) return { ok: false };
+      // 3.5 re-check: an expense this phone removed (before joining, say) that the owner hands back as this phone's:
+      // the removal is sent again, so the owner's phone and the family drop it too
+      if (b.own && pays.length) {
+        let re = false;
+        pays.forEach(({ p }) => (Array.isArray(p.entries) ? p.entries : []).forEach(e => { const t = e && S.deleted[e.id]; if (t && t.d === myHid() && t.t >= (Number(e.upd) || 0) && b.dirty.d[e.id] !== t.t) { b.dirty.d[e.id] = t.t; re = true; } }));
+        if (re) { saveP(); clearTimeout(flushT); flushT = setTimeout(flush, 400); }
+      }
+      if (ov && !ownerVeh(ov)) return { ok: false };
+      if (oc && !ownerCatOpts(oc)) return { ok: false };
+      if (owns.length && !applyOwn(owns)) return { ok: false };
       if (selfs.length && !gotSelf(selfs)) return { ok: false };
       if (upto > b.since || keysNew) { b.since = Math.max(b.since, upto); if (upto > 0) b.last = Date.now(); saveP(); }
+      // 3.5: the owner's phone passes changes to an "only their own" phone's expenses (made here, by the family or on a
+      // laptop) back to that phone, and what came from it on to the family
+      if ((pays.length || owns.length) && hasOwn(b)) { clearTimeout(flushT); flushT = setTimeout(flush, 400); }
       return { ok: true, stuck, keysNew };
     }
     const ownerDev = () => { const b = P.book; const o = b && b.roster.list.find(x => x.role === 'owner'); return o ? o.dev : ''; };
@@ -7163,8 +7254,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         let good = false;
         try { good = await sub().verify('HMAC', await joinMacKey(j.mk, b.room), unb64u(k.mac), TE.encode(body)); } catch (e) { good = false; }
         if (!good) return false;
-        b.odh = k.odh;
+        b.odh = k.odh; b.k0 = Number(r.seq) || 0;
       } else if (k.odh !== b.odh) return false;
+      // 3.5 review: key rows from an earlier membership of this device (before the first proven key of this one) stay
+      // unread: a phone that was "only their own", removed and added again with the whole hisaab is not taken back to it
+      if (b.k0 && Number(r.seq) < b.k0) return false;
       let got = false, wk = null;
       try { wk = await pairKey(b.odh, b.room, meDev()); } catch (e) { return false; }
       for (const x of k.ks) {
@@ -7173,6 +7267,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           if (o && Number(o.e) === Number(x.e) && Number(o.e) > 0 && typeof o.k === 'string' && !b.keys[o.e]) { b.keys[o.e] = o.k; got = true; }
           // 3.2: a linked device also gets the self key (for the private parts)
           if (o && o.s && Number(o.s.e) > 0 && typeof o.s.k === 'string' && !b.sk[o.s.e]) { b.sk[o.s.e] = o.s.k; if (Number(o.s.e) > b.se) b.se = Number(o.s.e); got = true; }
+          // 3.5: the key of this phone's own channel ("only their own" role), with the owner's name
+          if (o && o.own) { if (!b.own) { b.own = 1; got = true; } if (typeof o.on === 'string' && o.on.trim() && b.ownerName !== o.on.slice(0, 40)) { b.ownerName = o.on.slice(0, 40); got = true; } }
           if (o && Number(o.e) > b.epoch) b.epoch = Number(o.e);
         } catch (e) {}
       }
@@ -7209,6 +7305,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       let learnt = false;
       pays.forEach(({ p, frm }) => { if (learnWho(p, frm)) learnt = true; });
       if (learnt) saveP();
+      if (rosterAgain35) { rosterAgain35 = false; if (P.book && P.book.role === 'owner') { P.book.rosterSent = false; sendRoster().catch(() => {}); } }
       const oldBy = new Map(), lastV = {}; // 3.4: entry id → its copy came from a phone on 3.3 or older
       pays.forEach(({ p, frm }) => {
         if (p.me) lastV[frm] = typeof p.me.v === 'string' ? p.me.v : 'old';
@@ -7236,6 +7333,96 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const parts = [cnt.added ? L('नए ', 'new ') + cnt.added : '', cnt.updated ? L('बदले ', 'changed ') + cnt.updated : '', cnt.removed ? L('हटाए ', 'removed ') + cnt.removed : ''].filter(Boolean).join(' · ');
       toast((who ? L(who + ' से: ', 'From ' + who + ': ') : L('साझा हिसाब से: ', 'Shared hisaab: ')) + parts);
       return true;
+    }
+    // 3.5, on the owner's phone: what an "only their own" phone sent. It is merged like any family phone's changes; its
+    // expenses are then noted as that phone's (and as already there, so they are not sent back to it) and passed on to
+    // the family's phones under the book key, as if written here.
+    // 3.5 review: an expense this phone has from someone else in the hisaab (an old family file, say) is not its to change
+    // 3.5 final review: a hisaab id that writes from another device still in the hisaab, or that never was an "only their own"
+    // phone's (a removed family member's, say), is someone else's; an own phone added again keeps its id
+    function otherDev35(b, by, dev) {
+      const x = b.whoDev && b.whoDev[by];
+      return !!x && x !== dev && (b.roster.list.some(y => y.dev === x) || !(b.ownHid && b.ownHid[by]));
+    }
+    const notTheirs = (b, dev, ow, by) => !!by && by !== ow.hid && (by === myHid() || otherDev35(b, by, dev));
+    function applyOwn(list) {
+      const b = P.book;
+      // 3.5 review: from such a phone only its own expenses (or ones new here) and removals of its own are taken; the
+      // names of built-in categories stay the owner's
+      let pos0 = new Map(S.entries.map(e => [e.id, e])), all0 = null;
+      // (only the first piece of a send names the phone's hisaab id: learnt from all pieces first)
+      // 3.5 final review: the id is taken once and never one that is the owner's or another device's (a changed app
+      // claiming a family member's id would otherwise be sent that person's expenses)
+      const hids = {};
+      const okHid = (frm, d) => typeof d === 'string' && d.length > 0 && d.length <= 40 && d !== myHid() && !otherDev35(b, d, frm);
+      list.forEach(({ p, frm }) => { const ow = b.ow && b.ow[frm]; if (!ow) return; if (ow.hid) hids[frm] = ow.hid; else if (p.me && okHid(frm, p.me.d)) hids[frm] = p.me.d; });
+      const find = id => { let e = pos0.get(id); if (!e && !S.deleted[id]) { all0 = all0 || new Map(allEntries().list.map(x => [x.id, x])); e = all0.get(id); } return e; };
+      list.forEach(({ p, frm }) => {
+        const ow = b.ow && b.ow[frm];
+        if (!ow) return;
+        const hid = hids[frm] || '';
+        // what it says about itself is only its own id (no claims about others' names or devices)
+        if (p.me) { if (hid) p.me = Object.assign({}, p.me, { d: hid }); else delete p.me; }
+        delete p.who;
+        const mine = (id, del) => {
+          const cur = find(id);
+          if (cur) return (!!hid && cur.by === hid) || (own(ow.ids, id) && !notTheirs(b, frm, Object.assign({}, ow, { hid }), cur.by));
+          return own(ow.ids, id) || (!del && !S.deleted[id]);
+        };
+        if (Array.isArray(p.entries)) p.entries = p.entries.filter(e => e && typeof e.id === 'string' && mine(e.id, false));
+        if (p.deleted && typeof p.deleted === 'object') Object.keys(p.deleted).forEach(id => { if (!mine(id, true)) delete p.deleted[id]; });
+        // built-in categories' names stay the owner's (a phone that renamed one gets the owner's back at once); the
+        // phone's own categories' settings (the yearly switch) are taken (3.5 final review)
+        // (fix review: only the categories that phone brought or made, never the owner's own ones)
+        ow.cats = ow.cats && typeof ow.cats === 'object' ? ow.cats : {};
+        (Array.isArray(p.cats) ? p.cats : []).forEach(c => { if (c && typeof c.id === 'string' && CAT_ID_RE.test(c.id) && !S.cats.some(x => x.id === c.id) && Object.keys(ow.cats).length < 80) ow.cats[c.id] = 1; });
+        if (p.catOpts && typeof p.catOpts === 'object') {
+          const mineC = {}, bi = {};
+          Object.keys(p.catOpts).forEach(id => { if (CAT_ID_RE.test(id) && own(ow.cats, id)) mineC[id] = p.catOpts[id]; else bi[id] = p.catOpts[id]; });
+          const ownBi = {}; Object.keys(S.catOpts || {}).forEach(id => { if (!(CAT_ID_RE.test(id) && own(ow.cats, id))) ownBi[id] = S.catOpts[id]; });
+          if (JSON.stringify(bi) !== JSON.stringify(ownBi)) ow.mark.ch = '';
+          if (Object.keys(mineC).length) p.catOpts = mineC; else delete p.catOpts;
+        }
+      });
+      if (!applyPays(list)) return false;
+      let pos = new Map(S.entries.map(e => [e.id, e]));
+      const need = list.some(({ p }) => (Array.isArray(p.entries) ? p.entries : []).some(e => e && typeof e.id === 'string' && !pos.has(e.id) && !S.deleted[e.id]));
+      if (need) pos = new Map(allEntries().list.map(e => [e.id, e]));
+      list.forEach(({ p, frm }) => {
+        const ow = b.ow && b.ow[frm];
+        if (!ow) return;
+        if (!ow.hid && hids[frm]) ow.hid = hids[frm];
+        if (ow.hid) { b.ownHid = b.ownHid && typeof b.ownHid === 'object' ? b.ownHid : {}; b.ownHid[ow.hid] = 1; }
+        // an expense that phone has from someone else in this hisaab (an old family file, say) stays that person's
+        const theirs = by => !by || by === ow.hid || (by !== myHid() && !otherDev35(b, by, frm));
+        (Array.isArray(p.entries) ? p.entries : []).forEach(e => {
+          if (!e || typeof e.id !== 'string') return;
+          const cur = pos.get(e.id);
+          if (theirs(cur ? cur.by : e.by)) ow.ids[e.id] = 1;
+          if (cur && (cur.upd || 0) === (Number(e.upd) || 0)) { ow.sent.e[e.id] = cur.upd || 0; b.dirty.e[e.id] = cur.upd || 0; }
+        });
+        const d = p.deleted && typeof p.deleted === 'object' ? p.deleted : {};
+        Object.keys(d).forEach(id => { const t = S.deleted[id]; if (t && d[id] && Number(d[id].t) === t.t) { if (own(ow.ids, id)) ow.sent.d[id] = t.t; b.dirty.d[id] = t.t; } });
+      });
+      saveP();
+      return true;
+    }
+    // 3.5, on an "only their own" phone: the owner's vehicles (for mileage). Vehicles that came from the owner before and
+    // are gone there now go here too; vehicles made on this phone itself stay.
+    function ownerVeh(v) {
+      const b = P.book;
+      const inc = normalize({ cats: S.cats, members: S.members, vehicles: v }).vehicles || [];
+      const ids = new Set(inc.map(x => x.id)), was = new Set(Array.isArray(b.ov) ? b.ov : []);
+      const out = inc.concat((S.vehicles || []).filter(x => x && !ids.has(x.id) && !was.has(x.id))).slice(0, 10);
+      if (JSON.stringify(out) !== JSON.stringify(S.vehicles || []) && !change(next => { next.vehicles = out; })) return false;
+      b.ov = Array.from(ids); saveP();
+      return true;
+    }
+    // 3.5 review, on an "only their own" phone: the built-in categories' names (and yearly switches) are the owner's
+    function ownerCatOpts(o) {
+      const c = normalize({ cats: S.cats, members: S.members, catOpts: o }).catOpts || {};
+      if (JSON.stringify(c) === JSON.stringify(S.catOpts || {})) return true;
+      return change(next => { next.catOpts = c; });
     }
     function caughtUp() {
       const b = P.book;
@@ -7280,6 +7467,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         delIds.forEach(id => { const s = id.length + 60; if (size + s > CHUNK && !empty()) push(); cur.deleted[id] = del[id]; size += s; });
         if (!empty() || cur.members) push();
       }
+      // fix review: a spend naming people brings the list of people with it (the same person has another id on other phones;
+      // matched by name there), so a change made here keeps its people there
+      if (list.length && !list[0].members && es.some(e => e.member || (e.mems && e.mems.length))) list[0].members = S.members;
       if (list.length) {
         if (myHid()) list[0].me = { d: myHid(), n: (myName() || b.name || '').slice(0, 40), v: VERSION };
         if (b.who && Object.keys(b.who).length) list[0].who = b.who;
@@ -7298,10 +7488,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       C.flushing = true; C.again = false;
       try {
         const { list, sent, mark } = payloads(b);
-        const e = b.epoch, key = await bookKey(b.room, e);
+        // 3.5: an "only their own" phone sends on its own channel, locked with its own key (kept as its book key)
+        const e = b.epoch, key = await bookKey(b.room, e), mine = b.own ? meDev() : '';
         for (const p of list) {
-          const box = await seal(key, p, b.room + '|d|' + e);
-          const r = await req({ t: 'msg', k: 'd', body: JSON.stringify({ e, iv: box.iv, ct: box.ct }) });
+          const box = await seal(key, p, mine ? b.room + '|o|' + mine + '|' + e + '|u' : b.room + '|d|' + e);
+          const r = await req({ t: 'msg', k: 'd', body: JSON.stringify(mine ? { e, o: mine, iv: box.iv, ct: box.ct } : { e, iv: box.iv, ct: box.ct }) });
           if (r.seq === b.since + 1) b.since = r.seq;
         }
         if (P.book === b) {
@@ -7310,7 +7501,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           Object.keys(sent.d).forEach(id => { if (b.dirty.d[id] === sent.d[id]) delete b.dirty.d[id]; });
           b.mark = mark; b.snap = true; b.last = Date.now(); C.err = ''; saveP();
         }
-        if (P.book === b) await flushSelf(b);
+        if (P.book === b && !b.own) await flushSelf(b);
+        if (P.book === b && hasOwn(b)) await flushOwn(b);
         if (ui.tab === 'more') render();
       } catch (e) {
         // offline or refused: the same changes are sent again next time
@@ -7319,6 +7511,69 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       } finally {
         C.flushing = false;
         if (C.again) { C.again = false; setTimeout(flush, 50); }
+      }
+    }
+
+    // ---------- 3.5: the owner's phone and each "only their own" phone ----------
+    // expenses, removals and (optionally) members and categories, cut into messages like payloads() does
+    function pack(es, del, meta) {
+      const list = [], delIds = Object.keys(del);
+      if (!es.length && !delIds.length && !meta) return list;
+      let cur = { v: 1, entries: [], deleted: {} }, size = 0;
+      if (meta) { Object.assign(cur, meta); size = bytes(meta); }
+      const empty = () => !cur.entries.length && !Object.keys(cur.deleted).length;
+      const push = () => { list.push(cur); cur = { v: 1, entries: [], deleted: {} }; size = 0; };
+      es.forEach(e => { const c = Object.assign({}, e); delete c.example; const s = bytes(c) + 1; if (size + s > CHUNK && !empty()) push(); cur.entries.push(c); size += s; });
+      delIds.forEach(id => { const s = id.length + 60; if (size + s > CHUNK && !empty()) push(); cur.deleted[id] = del[id]; size += s; });
+      if (!empty() || meta) push();
+      return list;
+    }
+    // what one "only their own" phone gets: its own expenses as changed or removed by anyone else, the members, own
+    // categories (with their names and yearly switches) and the vehicles — never anybody else's expenses
+    function ownPayloads(b, ow, dev) {
+      const mh = hashStr(JSON.stringify(S.members)), ch = hashStr(JSON.stringify(S.cats) + JSON.stringify(S.catOpts || {})), vh = hashStr(JSON.stringify(S.vehicles || []));
+      const es = [], del = {}, sent = { e: {}, d: {} };
+      (ow.snap ? S.entries : allEntries().list).forEach(e => {
+        if (!e || !(own(ow.ids, e.id) || (!!ow.hid && e.by === ow.hid))) return;
+        if (e.by && otherDev35(b, e.by, dev)) { delete ow.ids[e.id]; return; } // 3.5 final review
+        // 3.5 review: someone else's expense that phone happened to have is not sent to it
+        if (notTheirs(b, dev, ow, e.by)) { delete ow.ids[e.id]; return; }
+        ow.ids[e.id] = 1;
+        const u = e.upd || 0;
+        if (ow.snap && ow.sent.e[e.id] === u) return;
+        es.push(e); sent.e[e.id] = u;
+      });
+      Object.keys(S.deleted).forEach(id => {
+        if (!own(ow.ids, id)) return;
+        const t = S.deleted[id];
+        if (ow.snap && ow.sent.d[id] === t.t) return;
+        del[id] = t; sent.d[id] = t.t;
+      });
+      const meta = !ow.snap || mh !== ow.mark.mh || ch !== ow.mark.ch, veh = !ow.snap || vh !== ow.mark.vh;
+      const list = pack(es, del, meta ? { members: S.members, cats: S.cats, catOpts: S.catOpts || {} } : null);
+      if (veh) { if (!list.length) list.push({ v: 1, entries: [], deleted: {} }); list[0].ov = S.vehicles || []; }
+      if (list.length && !list[0].members && es.some(e => e.member || (e.mems && e.mems.length))) list[0].members = S.members; // fix review
+      if (list.length && myHid()) list[0].me = { d: myHid(), n: (myName() || b.name || '').slice(0, 40), v: VERSION };
+      return { list, sent, mark: { mh, ch, vh } };
+    }
+    async function flushOwn(b) {
+      for (const y of b.roster.list.filter(x => x.role === 'own')) {
+        const ow = b.ow && b.ow[y.dev];
+        // its key goes first (sendKeyTo); until then nothing is sent on its channel
+        if (!ow || b.keyed[y.dev] !== b.epoch) continue;
+        const { list, sent, mark } = ownPayloads(b, ow, y.dev);
+        if (list.length) {
+          const key = await ownKey(b, y.dev), e = b.epoch;
+          for (const p of list) {
+            const box = await seal(key, p, b.room + '|o|' + y.dev + '|' + e + '|d');
+            const r = await req({ t: 'msg', k: 'd', body: JSON.stringify({ e, o: y.dev, iv: box.iv, ct: box.ct }) });
+            if (r.seq === b.since + 1) b.since = r.seq;
+          }
+        }
+        if (P.book !== b || !b.ow || b.ow[y.dev] !== ow) return;
+        Object.keys(sent.e).forEach(id => { ow.sent.e[id] = sent.e[id]; });
+        Object.keys(sent.d).forEach(id => { ow.sent.d[id] = sent.d[id]; });
+        ow.mark = mark; ow.snap = true; saveP();
       }
     }
 
@@ -7447,7 +7702,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const wk = await pairKey(m.dh, b.room, m.dev);
       const ks = [];
       const mine = m.label === 'mine' && b.se > 0;
-      for (const e of Object.keys(b.keys)) {
+      if (m.role === 'own') {
+        // 3.5: never the book key; the key of its own channel (the same in every epoch), and the owner's name
+        const ow = ensureOw(b, m.dev);
+        const box = await seal(wk, { e: b.epoch, k: ow.k, own: 1, on: (myName() || b.name || '').slice(0, 40) }, 'lj-key|' + b.room + '|' + m.dev + '|' + b.epoch);
+        ks.push({ e: b.epoch, iv: box.iv, ct: box.ct });
+      } else for (const e of Object.keys(b.keys)) {
         const o = { e: Number(e), k: b.keys[e] };
         if (mine && Number(e) === b.epoch) o.s = { e: b.se, k: b.sk[b.se] };
         const box = await seal(wk, o, 'lj-key|' + b.room + '|' + m.dev + '|' + e); ks.push({ e: Number(e), iv: box.iv, ct: box.ct });
@@ -7478,7 +7738,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const before = b.roster.list.length;
       if (b.se && b.roster.list.some(y => y.label === 'mine' && devs.indexOf(y.dev) >= 0)) { b.se += 1; b.sk[b.se] = b64u(rnd(32)); }
       b.roster.list = b.roster.list.filter(y => y.role === 'owner' || devs.indexOf(y.dev) < 0);
-      devs.forEach(d => { delete b.keyed[d]; delete b.pendInv[d]; });
+      devs.forEach(d => { delete b.keyed[d]; delete b.pendInv[d]; if (b.ow) delete b.ow[d]; });
       if (b.roster.list.length !== before) b.rosterSent = false;
       saveP();
       if (b.roster.list.length !== before) {
@@ -7492,12 +7752,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       b.roster.list = b.roster.list.filter(y => y.dev !== x.dev).concat([Object.assign({ dev: x.dev, name: x.name, label: pk.label, role: pk.role, dh: x.dh }, pk.label === 'mine' ? { what: x.what || '', at: Date.now() } : {})]);
       b.joins = b.joins.filter(y => y.id !== x.id); delete b.keyed[x.dev]; b.pendInv[x.dev] = x.mk;
       if (pk.label === 'mine') { ensureSelf(b); selfAll(b); }
+      if (pk.role === 'own') ensureOw(b, x.dev); else if (b.ow) delete b.ow[x.dev];
       // 3.2 review: an invite QR (forwarded on WhatsApp, say) lets one person in, then it stops working
       if (b.invites.some(y => y.h === x.h)) { b.invites = b.invites.filter(y => y.h !== x.h); req({ t: 'uninvite', h: x.h }).catch(() => {}); }
       saveP();
       await sendKeyTo(b.roster.list.find(y => y.dev === x.dev));
       await sendRoster();
-      if (pk.label === 'mine') flush();
+      if (pk.label === 'mine' || pk.role === 'own') flush();
     }
     // After a reconnect the owner's list is checked against the relay's: answers lost on the way are completed here.
     async function ownerReady(devs) {
@@ -7512,7 +7773,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           for (const x of b.joins.slice()) if (x.admitting && on.has(x.dev)) await finishAdmit(x);
           for (const x of b.joins.slice()) if (x.mine && !on.has(x.dev)) admitMine(x).catch(() => {});
           let changedRoles = false;
-          b.roster.list.forEach(y => { const r = on.get(y.dev); if (y.role !== 'owner' && (r === 'edit' || r === 'view') && r !== y.role) { y.role = r; changedRoles = true; } });
+          // (3.5: an "only their own" phone is an edit phone to the relay)
+          b.roster.list.forEach(y => { const r = on.get(y.dev); if (y.role !== 'owner' && y.role !== 'own' && (r === 'edit' || r === 'view') && r !== y.role) { y.role = r; changedRoles = true; } });
           const gone = b.roster.list.filter(y => y.role !== 'owner' && !on.has(y.dev)).map(y => y.dev);
           if (gone.length) await dropPeople(gone);
           else if (changedRoles || !b.rosterSent) await sendRoster();
@@ -7533,7 +7795,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       // laptop linking again with the very same keys is let in again (its keys are sent once more)
       const was = b.roster.list.find(x => x.dev === o.dev);
       if (was && !(inv.mine && was.label === 'mine' && was.dh === o.dh)) return;
-      const x = { id: j.id, h: j.h, ts: Number(j.ts) || Date.now(), name: String(o.name || '').trim().slice(0, 40) || L('बिना नाम', 'No name'), dev: o.dev, pub: o.pub, dh: o.dh, mk: inv.mk, what: typeof o.what === 'string' ? o.what.slice(0, 40) : '' };
+      // 3.5 review: the same phone asking again (updated to 3.5, say): the older request goes
+      const dup = b.joins.find(y => y.dev === o.dev && !y.admitting && !y.mine);
+      if (dup) { b.joins = b.joins.filter(y => y !== dup); req({ t: 'refuse', id: dup.id }).catch(() => {}); }
+      const x = { id: j.id, h: j.h, ts: Number(j.ts) || Date.now(), name: String(o.name || '').trim().slice(0, 40) || L('बिना नाम', 'No name'), dev: o.dev, pub: o.pub, dh: o.dh, mk: inv.mk, what: typeof o.what === 'string' ? o.what.slice(0, 40) : '',
+        av: typeof o.av === 'string' ? o.av.slice(0, 10) : '' }; // 3.5: the app version of the phone asking (older ones send none)
       if (inv.mine) x.mine = true;
       b.joins.push(x);
       saveP();
@@ -7570,7 +7836,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const room = c.slice(0, 8), secret = c.slice(8), id = 'j' + b32(16);
       const mk = await inviteMaster(room, secret);
       const h = await inviteHash(mk);
-      const box = await seal(await joinKey(mk, room), Object.assign({ v: 1, name, dev: meDev(), pub: P.id.spub, dh: P.id.dpub }, what ? { what: String(what).slice(0, 40) } : {}), 'lj-join|' + room + '|' + id);
+      const box = await seal(await joinKey(mk, room), Object.assign({ v: 1, name, dev: meDev(), pub: P.id.spub, dh: P.id.dpub, av: VERSION }, what ? { what: String(what).slice(0, 40) } : {}), 'lj-join|' + room + '|' + id);
       const r = await post(room, 'join', { h, id, body: b64u(TE.encode(JSON.stringify(box))) });
       if (r.status === 403 || r.status === 404) return 'code';
       if (r.status === 429) return 'busy';
@@ -7764,6 +8030,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         h += '<div class="btns"><button class="btn ghost sm" data-act="pro-cancel">' + L('अनुरोध रद्द करें', 'Cancel the request') + '</button></div>';
         return h + '</section>';
       }
+      if (b.own) {
+        // 3.5: this phone is in someone's shared hisaab as "only their own"
+        const on = esc(b.ownerName || L('मुख्य phone', 'the main phone')), armedL = ui.armed === 'pro-end';
+        h += '<p class="privacy">' + L('🔒 आप <b>' + on + '</b> के साझा हिसाब में <b>सिर्फ़ अपना हिसाब</b> वाली भूमिका में हैं। आप जो खर्च लिखते, बदलते या हटाते हैं, वह उनके phone पर चला जाता है (पहले वाले भी); उनका बाकी हिसाब यहाँ नहीं आता, अब से यहाँ सिर्फ़ आपके अपने खर्च आते हैं (जो पहले से इस phone पर था, वह रहता है)। वे आपका कोई खर्च बदलें या हटाएँ, तो यहाँ भी बदल जाता है।',
+          '🔒 You are in <b>' + on + '</b>\'s shared hisaab as <b>only your own</b>. Every expense you write, change or remove goes to their phone (earlier ones too); the rest of their hisaab does not come here: from now on only your own expenses come here (what was already on this phone stays). If they change or remove one of yours, it changes here too.') + '</p>';
+        h += statusHTML(b);
+        h += '<p class="hint">' + L('श्रेणियाँ (और उनके नाम), घर के सदस्य और गाड़ियाँ ' + on + ' के phone से आती हैं; आप कोई नया सदस्य या अपनी श्रेणी बनाएँ, तो वह भी उनके पास जाती है, ताकि आपके खर्च वहाँ सही दिखें। आपका बजट, आमदनी, छिपाए खर्च और बाकी घरेलू हिसाब (उधार, तारीखें…) सिर्फ़ इसी phone पर रहते हैं; छिपाया खर्च ' + on + ' के phone से भी हट जाता है।',
+          'Categories (and their names), family members and vehicles come from ' + on + '\'s phone; a new member or own category you make goes to them too, so your expenses show right there. Your budget, income, hidden expenses and the rest of your household accounts (loans, dates …) stay on this phone only; an expense you hide leaves ' + on + '\'s phone too.') + '</p>' +
+          '<p class="hint">' + L('तय खर्च, दूध-अख़बार, कामवाली का वेतन जैसे अपने-आप जुड़ने वाले खर्च दोनों phones पर न रखें, नहीं तो ' + on + ' के phone पर दो बार गिने जाएँगे।', 'Keep things that add themselves (fixed costs, milk and newspaper, house-help salary) on one of the two phones only, or they are counted twice on ' + on + '\'s phone.') + '</p>';
+        h += '<div class="btns"><button class="btn ghost sm" data-act="pro-resend">' + L('सब दोबारा भेजें', 'Send everything again') + '</button><button class="btn danger sm' + (armedL ? ' armed' : '') + '" data-act="pro-end">' + (armedL ? L('पक्का? छोड़ें', 'Sure? Leave') : L('साझा हिसाब छोड़ें', 'Leave the shared hisaab')) + '</button></div>';
+        h += '<p class="hint">' + L('छोड़ने पर आपका हिसाब इसी phone पर रहता है; ' + on + ' के phone पर आपके भेजे खर्च भी रहते हैं।', 'If you leave, your accounts stay on this phone; the expenses you sent also stay on ' + on + '\'s phone.') + '</p>';
+        return h + '</section>';
+      }
       if (linkedHere()) {
         const o = b.roster.list.find(x => x.role === 'owner');
         h += '<p class="privacy">' + L('💻 यह laptop <b>' + esc(b.name || (o && o.name) || '') + '</b> के phone से जुड़ा है। जो यहाँ लिखेंगे, वह phone पर भी आ जाएगा, और phone का सब कुछ यहाँ।',
@@ -7776,9 +8055,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         if (b.joins.some(x => !x.admitting) && usedPhones(b) >= MAX_PHONES) h += '<p class="hint" role="status" style="color:var(--neg)">' + fullMsg() + '</p>';
         h += b.joins.map(x => {
           const pk = (ui.proPick && ui.proPick[x.id]) || x.admitting || { label: 'family', role: 'edit' };
+          // 3.5: "only their own" needs 3.5 on the phone asking
+          const canOwn = ownOk(x.av);
           return '<div class="lrow" style="display:flex;flex-direction:column;align-items:stretch;gap:8px"><span class="main"><span style="font-weight:600">' + esc(x.name) + '</span><span>' + L('अनुरोध ' + ago(x.ts), 'Asked ' + ago(x.ts)) + '</span></span>' +
             '<div class="pills" role="group" aria-label="' + L('रिश्ता', 'Relation') + '">' + ['partner', 'family', 'friend'].map(k => pill('pro-pick:' + x.id + ':label:' + k, pk.label === k, lab(k))).join('') + '</div>' +
-            '<div class="pills" role="group" aria-label="' + L('अनुमति', 'Permission') + '">' + ['edit', 'view'].map(k => pill('pro-pick:' + x.id + ':role:' + k, pk.role === k, nm(ROLE[k]))).join('') + '</div>' +
+            '<div class="pills" role="group" aria-label="' + L('अनुमति', 'Permission') + '">' + ['edit', 'view'].map(k => pill('pro-pick:' + x.id + ':role:' + k, pk.role === k, nm(ROLE[k]))).join('') +
+              (canOwn ? pill('pro-pick:' + x.id + ':role:own', pk.role === 'own', '🔒 ' + nm(ROLE.own)) : '<button class="pill" disabled aria-disabled="true">🔒 ' + nm(ROLE.own) + '</button>') + '</div>' +
+            '<p class="hint" style="margin:0">' + (pk.role === 'own' ? L('🔒 आपका हिसाब उनके phone पर नहीं जाएगा; वहाँ सिर्फ़ उनके अपने खर्च आएँगे। उनके लिखे सब खर्च (पहले वाले भी) आपके phone पर आएँगे; आप उनमें से कुछ बदलें या हटाएँ तो उनके phone पर भी। श्रेणियाँ, सदस्य और गाड़ियाँ आपकी; उनका बजट और आमदनी उनके अपने।', '🔒 Your hisaab does not go to their phone; only their own expenses come there. Everything they write (earlier expenses too) comes to your phone; if you change or remove one, it changes on their phone too. Categories, members and vehicles are yours; their budget and income stay their own.')
+              : canOwn ? L('🔒 <b>सिर्फ़ अपना हिसाब</b>: वे सिर्फ़ अपने खर्च देखेंगे और वे आपके phone पर आएँगे; आपका बाकी हिसाब उनके phone पर नहीं जाएगा।', '🔒 <b>Only their own</b>: they see only their own expenses, and those come to your phone; the rest of your hisaab does not go to their phone.')
+              : L('🔒 "सिर्फ़ अपना हिसाब" के लिए उनके phone पर लेखा-जोखा Pro ' + OWN_V + ' या नया चाहिए। वे Play Store से update करके फिर QR से जुड़ें।', '🔒 "Only their own" needs Lekha Jokha Pro ' + OWN_V + ' or newer on their phone. They update from the Play Store and join with the QR again.')) + '</p>' +
             '<div class="btns"><button class="btn primary sm" data-act="pro-admit:' + esc(x.id) + '">' + L('जोड़ें', 'Add') + '</button><button class="btn ghost sm" data-act="pro-refuse:' + esc(x.id) + '">' + L('मना करें', 'Decline') + '</button></div></div>';
         }).join('');
       }
@@ -7792,7 +8077,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           (isOwner && !me ? '</button>' : '</div>');
         if (open) {
           row += '<div class="pills" role="group" aria-label="' + L('रिश्ता', 'Relation') + '">' + ['partner', 'family', 'friend'].map(k => pill('pro-set:' + m.dev + ':label:' + k, m.label === k, lab(k))).join('') + '</div>' +
-            '<div class="pills" role="group" aria-label="' + L('अनुमति', 'Permission') + '">' + ['edit', 'view'].map(k => pill('pro-set:' + m.dev + ':role:' + k, m.role === k, nm(ROLE[k]))).join('') + '</div>' +
+            // 3.5: "only their own" is chosen when adding; to change it either way, remove and add again
+            (m.role === 'own' ? '<p class="hint" style="margin:0">' + L('🔒 सिर्फ़ अपना हिसाब: आपका हिसाब उनके phone पर नहीं जाता। पूरा हिसाब दिखाना हो तो उन्हें हटाकर फिर QR से जोड़ें (उनका हिसाब उनके phone पर रहता है)।', '🔒 Only their own: your hisaab does not go to their phone. To show them the whole hisaab, remove them and add them again with a QR (their accounts stay on their phone).') + '</p>'
+              : '<div class="pills" role="group" aria-label="' + L('अनुमति', 'Permission') + '">' + ['edit', 'view'].map(k => pill('pro-set:' + m.dev + ':role:' + k, m.role === k, nm(ROLE[k]))).join('') + '</div>') +
             '<div class="btns"><button class="btn danger sm' + (armed ? ' armed' : '') + '" data-act="pro-remove:' + esc(m.dev) + '">' + (armed ? L('पक्का? हटाएँ', 'Sure? Remove') : L('साझा हिसाब से हटाएँ', 'Remove from the shared hisaab')) + '</button></div>';
         }
         return row + '</div>';
@@ -7823,6 +8110,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           : '<button class="btn danger sm' + (armedEnd ? ' armed' : '') + '" data-act="pro-end">' + (armedEnd ? L('पक्का? छोड़ें', 'Sure? Leave') : L('साझा हिसाब छोड़ें', 'Leave the shared hisaab')) + '</button>') + '</div>';
       h += '<p class="hint">' + L('साझा होता है: खर्च, हटाए गए खर्च, घर के सदस्य और अपनी श्रेणियाँ। तय खर्च, दूध-अख़बार, कामवाली का वेतन जैसे अपने-आप जुड़ने वाले खर्च एक ही phone पर रखें, नहीं तो दो बार गिने जाएँगे। साझा बंद होने या छोड़ने पर भी हर phone पर उसका पूरा हिसाब बना रहता है। नए phone पर फिर से QR से जुड़ें।',
         'Shared: expenses, removed expenses, family members and your own categories. Keep things that add themselves (fixed costs, milk and newspaper, house-help salary) on one phone only, or they are counted twice. If sharing stops or you leave, every phone keeps its full copy. On a new phone, join again with a QR.') + '</p>';
+      if (b.roster.list.some(y => y.role === 'own')) h += '<p class="hint">' + L('🔒 <b>सिर्फ़ अपना हिसाब</b> वाले phone पर सिर्फ़ उनके अपने खर्च जाते हैं (और श्रेणियाँ, सदस्य, गाड़ियाँ)। उनके लिखे खर्च आपके phone के रास्ते बाकी सबके पास भी आते हैं, इसलिए आपका phone कभी-कभी खुलना ज़रूरी है।',
+        '🔒 A phone with <b>only their own</b> gets only its own expenses (and the categories, members and vehicles). What they write reaches everyone else through your phone, so open your phone now and then.') + '</p>';
       return h + '</section>';
     }
     // this month, per person who wrote it (only once someone else is in the shared hisaab)
@@ -7917,6 +8206,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           const pk = ui.proPick[id] || { label: 'family', role: 'edit' };
           if (what === 'label' && own(LABEL, val) && val !== 'self' && val !== 'mine') pk.label = val;
           if (what === 'role' && (val === 'edit' || val === 'view')) pk.role = val;
+          if (what === 'role' && val === 'own') { const x = b && b.joins.find(y => y.id === id); if (x && !x.mine && ownOk(x.av)) pk.role = val; }
           ui.proPick[id] = pk; render();
           return true;
         }
@@ -7925,9 +8215,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           if (!x) return true;
           if (!x.admitting && usedPhones(b) >= MAX_PHONES) { toast(fullMsg()); return true; }
           x.admitting = x.mine ? { label: 'mine', role: 'edit' } : Object.assign({}, (ui.proPick && ui.proPick[v]) || { label: 'family', role: 'edit' });
+          if (x.admitting.role === 'own' && !ownOk(x.av)) x.admitting.role = 'edit';
           saveP();
           (async () => {
-            await req({ t: 'admit', id: x.id, dev: x.dev, pub: x.pub, role: x.admitting.role });
+            // 3.5: to the relay an "only their own" phone is an edit phone (it sends on its own channel)
+            await req({ t: 'admit', id: x.id, dev: x.dev, pub: x.pub, role: x.admitting.role === 'own' ? 'edit' : x.admitting.role });
             await finishAdmit(x);
           })().then(() => { render(); toast(L(x.name + ' जुड़ गए ✓', x.name + ' added ✓')); }, err => { if (err && err.message === 'phones') { delete x.admitting; saveP(); render(); toast(fullMsg()); return; } render(); toast(err && err.message === 'taken' ? L('यह अनुरोध किसी और phone की पहचान ले रहा था; मना कर दिया', 'This request used another phone\'s identity; declined') : offlineMsg()); if (err && err.message === 'taken') { b.joins = b.joins.filter(y => y.id !== x.id); saveP(); render(); } });
           return true;
@@ -7942,7 +8234,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           const m = b && b.roster.list.find(y => y.dev === dev);
           if (!m || m.role === 'owner' || m.label === 'mine') return true;
           if (what === 'label' && own(LABEL, val) && val !== 'self' && val !== 'mine') { m.label = val; saveP(); sendRoster().then(render, () => toast(offlineMsg())); render(); }
-          if (what === 'role' && (val === 'edit' || val === 'view') && m.role !== val) {
+          if (what === 'role' && (val === 'edit' || val === 'view') && m.role !== val && m.role !== 'own') {
             req({ t: 'role', dev, role: val }).then(() => { m.role = val; saveP(); return sendRoster(); }).then(() => { render(); toast(L(m.name + ': ' + nm(ROLE[val]), m.name + ': ' + nm(ROLE[val]))); }, () => toast(offlineMsg()));
           }
           return true;
@@ -7960,7 +8252,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         }
         case 'pro-resend':
           if (!b) return true;
-          b.snap = false; b.mark = { mh: '', ch: '' }; if (b.se > 0 && hasMine(b)) selfAll(b); saveP(); flush(); render();
+          b.snap = false; b.mark = { mh: '', ch: '' }; if (b.se > 0 && hasMine(b)) selfAll(b);
+          if (b.ow) Object.keys(b.ow).forEach(d => { const ow = b.ow[d]; ow.snap = false; ow.sent = { e: {}, d: {} }; ow.mark = { mh: '', ch: '', vh: '' }; }); // 3.5
+          saveP(); flush(); render();
           toast(live() ? L('पूरा हिसाब फिर से भेजा जा रहा है', 'Sending the whole hisaab again') : offlineMsg());
           return true;
         case 'pro-join-other': {
@@ -7993,6 +8287,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return sec('🔗', L('Live साझा हिसाब', 'Live shared hisaab'), [
         L('<b>और</b> टैब → <b>साझा हिसाब</b> → <b>साझा हिसाब शुरू करें</b>। फिर <b>+ किसी को जोड़ें</b> से जुड़ने का QR बनता है (2 दिन चलता है)। पास बैठे हों तो वे अपने phone से scan कर लें; दूर हों तो <b>तस्वीर भेजें</b> से QR WhatsApp पर भेजें।', '<b>More</b> → <b>Shared hisaab</b> → <b>Start a shared hisaab</b>. Then <b>+ Add someone</b> makes a QR to join (it works for 2 days). If they are next to you, they scan it with their phone; if far away, <b>Send picture</b> sends the QR on WhatsApp.'),
         L('जिसे जोड़ना है, वह लेखा-जोखा Pro में <b>📷 QR से जुड़ें</b> दबाकर QR scan करे, या WhatsApp पर आई तस्वीर <b>gallery से</b> चुने। आपके phone पर अनुरोध आएगा: चुनें साथी (partner), परिवार या दोस्त, और "लिख/बदल सकते हैं" या "सिर्फ़ देख सकते हैं", फिर <b>जोड़ें</b>।', 'The person taps <b>📷 Join with a QR</b> in Lekha Jokha Pro and scans it, or picks the picture that came on WhatsApp <b>from the gallery</b>. The request appears on your phone: choose partner, family or friend, and "can write and change" or "can only see", then <b>Add</b>.'),
+        L('<b>🔒 सिर्फ़ अपना हिसाब</b> (3.5): किसी को जोड़ते समय यह चुनें, तो उनके phone पर सिर्फ़ उनके अपने खर्च रहेंगे, आपका पूरा हिसाब नहीं जाएगा। उनके लिखे सब खर्च (जुड़ने से पहले वाले भी) आपके phone पर आते हैं; आप उनमें से कोई बदलें या हटाएँ तो उनके phone पर भी। श्रेणियाँ, सदस्य और गाड़ियाँ आपके phone वाली; उनका बजट, आमदनी और बाकी घरेलू हिसाब उनके अपने। इसके लिए उनके phone पर भी 3.5 चाहिए। बाद में पूरा हिसाब दिखाना हो तो उन्हें हटाकर फिर जोड़ें।', '<b>🔒 Only their own</b> (3.5): choose this when adding someone and their phone keeps only their own expenses; your whole hisaab does not go there. Everything they write (from before joining too) comes to your phone; if you change or remove one, it changes on their phone too. Categories, members and vehicles are your phone\'s; their budget, income and other household accounts are their own. Their phone needs 3.5 too. To show them the whole hisaab later, remove them and add them again.'),
         L('साझा हिसाब में हर खर्च के साथ <b>✍️ लिखने वाले का नाम</b> दिखता है, और कार्ड में <b>इस महीने किसने कितना लिखा</b>। किसी और का QR मिला है पर आपने अपना साझा हिसाब शुरू कर दिया था? जब तक उसमें कोई और नहीं जुड़ा, <b>किसी और के QR से जुड़ें</b> दबाएँ।', 'In a shared hisaab every expense shows <b>✍️ who wrote it</b>, and the card shows <b>who wrote how much this month</b>. Got someone\'s QR but already started your own shared hisaab? While nobody else has joined it, tap <b>Join someone else\'s QR</b>.'),
         L('इसके बाद कोई भी खर्च लिखे, बदले या हटाए, जब app खुली हो तो कुछ सेकंड में सबके phone पर दिखता है। App बंद हो तो अगली बार खोलते ही मिल जाता है।', 'After that, whenever anyone adds, changes or removes an expense, it shows on every phone within seconds while the app is open. If the app is closed, it arrives the next time it is opened.'),
         L('<b>💻 Laptop पर भी</b> (WhatsApp की तरह): laptop पर <b>kstatslab.github.io/lekha-jokha/app</b> खोलें, फिर phone में <b>और → 💻 जुड़े device → Laptop जोड़ें</b> से वहाँ दिखा QR scan करें। Laptop पर आपका पूरा हिसाब आ जाता है और दोनों तरफ़ से लिखा सब मिलता रहता है।', '<b>💻 On a laptop too</b> (like WhatsApp): open <b>kstatslab.github.io/lekha-jokha/app</b> on the laptop, then on the phone go to <b>More → 💻 Linked devices → Link a laptop</b> and scan the QR shown there. Your whole hisaab comes to the laptop and everything written on either side stays in step.'),
@@ -8015,7 +8310,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     function demo(on) { if (on) disconnect(); else if (P.book) connect(); }
     return { card, strip, act, changed, begin, visible, demo, help, writer, own: ownEntry, on: () => !!P.book, status: () => C.status, _state: () => P, _conn: () => C,
-      devCard, linkNew, linkStop, linked: linkedHere, joining: () => P.joining, scanLaptop, mineCount: () => (P.book ? P.book.roster.list.filter(x => x.label === 'mine').length : 0) };
+      devCard, linkNew, linkStop, linked: linkedHere, joining: () => P.joining, scanLaptop, mineCount: () => (P.book ? P.book.roster.list.filter(x => x.label === 'mine').length : 0),
+      // 3.5: on an "only their own" phone, the main phone's name (else '')
+      ownOnly: () => (P.book && P.book.own ? (P.book.ownerName || L('मुख्य phone', 'Main phone')) : '') };
   })();
 
   // ======================================================================== Pro: entry with Google account + Drive backup (WhatsApp-like)
@@ -8059,6 +8356,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         case 'busy': return L('Google Drive अभी व्यस्त है; थोड़ी देर में अपने-आप फिर कोशिश होगी।', 'Google Drive is busy; it will try again by itself shortly.');
         case 'old': return L('इस phone का Android (8 से पुराना) यह सुविधा नहीं देता।', 'This phone\'s Android (older than 8) does not support this.');
         case 'noacct': return L('इस phone पर Google account चुनने की सुविधा नहीं मिली।', 'This phone has no way to pick a Google account.');
+        case 'big': return L('Backup बहुत बड़ा है, इसलिए यह phone उसे Drive से वापस नहीं ला पाया। kstatslab@gmail.com पर लिखें।', 'The backup is too large for this phone to bring back from Drive. Please write to kstatslab@gmail.com.'); // 3.5 review
         default: return L('Backup नहीं हो पाया।', 'The backup did not work.');
       }
     }
@@ -8107,6 +8405,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         h += '<div class="insight" style="border-color:var(--warn-bar)"><span class="big" aria-hidden="true">⏳</span><span><b>' + (late(c) ? (c.plan === 'weekly' ? L('8 दिन से ज़्यादा समय से अपने-आप backup नहीं हुआ', 'No automatic backup for more than 8 days') : L('3 दिन से ज़्यादा समय से अपने-आप backup नहीं हुआ', 'No automatic backup for more than 3 days')) : L('इस phone ने अपने-आप backup की बारी नहीं लगने दी', 'This phone did not let the automatic backup be queued')) + '</b> ' + L('आख़िरी backup: ' + whenText(c.at) + '। अभी "अभी backup लें" दबाएँ।', 'Last backup: ' + whenText(c.at) + '. Tap "Back up now" for now.') + ' ' + L('(Phone की battery बचत में इस app को "बिना रोक" रखें तो ठीक चलता है।)', '(Setting this app to "Unrestricted" in the phone\'s battery saving helps.)') + '</span></div>';
       } else if (c.at) {
         h += '<p class="hint" style="color:var(--ok)">' + ICON.check + ' ' + L('आख़िरी backup: ' + whenText(c.at) + (c.n ? ' · ' + c.n + ' खर्च' : '') + (c.size ? ' · ' + kb(c.size) : ''), 'Last backup: ' + whenText(c.at) + (c.n ? ' · ' + c.n + ' expenses' : '') + (c.size ? ' · ' + kb(c.size) : '')) + '</p>';
+        // 3.5 review: a very large backup (over ~4 MB) may be slow or fail to come back on some phones
+        if (c.size > 4 * 1048576) h += '<p class="hint" style="color:var(--warn)">' + L('Backup बड़ा हो गया है (' + kb(c.size) + ')। किसी phone पर इसे वापस लाने में दिक़्क़त आ सकती है; kstatslab@gmail.com पर बताएँ।', 'The backup has grown large (' + kb(c.size) + '). Bringing it back on some phones may not work; please tell kstatslab@gmail.com.') + '</p>';
       } else {
         h += '<p class="hint">' + L('चालू है; पहला backup हिसाब में कुछ लिखते ही होगा।', 'On; the first backup happens as soon as something is recorded.') + '</p>';
       }
@@ -8241,7 +8541,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           try { const d = JSON.parse(text); ok = isOurFile(d) && Array.isArray(d.entries); } catch (e) { ok = false; }
           if (!ok) { toast(codeText('fail')); break; }
           ST.found = null;
-          const run = () => { importText(text); lsSet('lj-entry', '1'); ST.entering = false; if (nat('cloudMerged')) { try { NATIVE.cloudMerged(at); } catch (e) {} } gateSync(); };
+          const run = () => { const ok = importText(text) !== false; lsSet('lj-entry', '1'); ST.entering = false; if (ok && nat('cloudMerged')) { try { NATIVE.cloudMerged(at); } catch (e) {} } gateSync(); }; // 3.5 review: noted as merged only when it was
           if (lockShowing()) {
             // the app lock came up meanwhile: merge right after unlocking
             let tries = 0;
@@ -8591,6 +8891,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const pos = new Map(next.entries.map((e, i) => [e.id, i]));
     inc.entries.forEach(e0 => {
       const e = cleanEntry(e0);
+      // 3.5 review: the same person often has another id on the other phone, and the list of people comes only when it
+      // changes: a change of amount from there must not take the person off here (this phone's copy keeps its people)
+      const had = pos.has(e.id) ? next.entries[pos.get(e.id)] : null;
+      const unknown = id => !!id && !map[id] && !mids.has(id);
+      if (had && (unknown(e.member) || (e.mems || []).some(unknown))) {
+        e.member = had.member && mids.has(had.member) ? had.member : null;
+        if (had.mems && had.mems.length > 1) e.mems = had.mems.slice(); else delete e.mems;
+      }
       if (e.member && map[e.member]) e.member = map[e.member]; else if (e.member && !mids.has(e.member)) e.member = null;
       // 3.4: several people on one spend: the same matching by name; the first one stays the one older versions see
       if (e.mems) { e.mems = e.mems.map(id => map[id] || id).filter((id, i, a) => mids.has(id) && a.indexOf(id) === i); if (e.mems.length) e.member = e.mems[0]; else delete e.mems; }
@@ -8629,11 +8937,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (DEMO) demoOff(true);
     let data = null;
     try { data = JSON.parse(text); } catch (e) { data = null; }
-    if (!isOurFile(data) || !Array.isArray(data.entries)) { toast(L('यह लेखा-जोखा की बैकअप या परिवार वाली फ़ाइल नहीं लगती', 'This does not look like a Lekha Jokha backup or family file')); return; }
+    if (!isOurFile(data) || !Array.isArray(data.entries)) { toast(L('यह लेखा-जोखा की बैकअप या परिवार वाली फ़ाइल नहीं लगती', 'This does not look like a Lekha Jokha backup or family file')); return false; }
     const family = data.kind === 'family';
     const from = family ? data.from : data.device;
     const fromId = from && okId(from.id) ? from.id : null;
-    if (fromId && S.device && fromId === S.device.id && family) { toast(L('यह इसी phone से भेजी गई फ़ाइल है, इसमें नया कुछ नहीं', 'This file was sent from this phone; nothing new in it')); return; }
+    if (fromId && S.device && fromId === S.device.id && family) { toast(L('यह इसी phone से भेजी गई फ़ाइल है, इसमें नया कुछ नहीं', 'This file was sent from this phone; nothing new in it')); return true; }
     const inc = normalize(data);
     oldAll34 = data.appV ? oldVer34(String(data.appV)) : !('catOpts' in data); // 3.4: a file from 3.3 or older (a 3.4 Drive backup has catOpts)
     // 1.5: expenses of years kept apart are compared with the year's own file
@@ -8682,7 +8990,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         next.peers[fromId] = { name: String(ownerName || (old && old.name) || '').slice(0, 40), owner: owner || (old && old.owner) || null, lastFile: Math.max(sent, old ? old.lastFile : 0), lastImport: Date.now() };
       }
     });
-    if (!ok) return;
+    if (!ok) return false;
     if (fresh && cnt.added) ui.offerLink = true; // 2.1: may offer to keep later copies in the Drive file just used
     const any = cnt.added + cnt.updated + cnt.removed;
     if (cnt.added) {
@@ -8694,6 +9002,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const parts = [cnt.added ? L('नए खर्च ', 'new ') + cnt.added : '', cnt.updated ? L('बदले ', 'changed ') + cnt.updated : '', cnt.removed ? L('हटाए ', 'removed ') + cnt.removed : ''].filter(Boolean).join(' · ');
     if (fresh && cnt.added) toast(L('पूरा बैकअप वापस आ गया: ' + cnt.added + ' entries और settings', 'Backup restored: ' + cnt.added + ' entries and settings'));
     else toast(any ? (who ? L(who + ' के phone से: ', 'From ' + who + '\'s phone: ') : L('फ़ाइल से: ', 'From the file: ')) + parts : (who ? L(who + ' की फ़ाइल में ', who + '\'s file had ') : L('इस फ़ाइल में ', 'This file had ')) + L('कुछ नया नहीं था', 'nothing new'));
+    return true;
   }
   $('importFile').addEventListener('change', () => {
     const f = $('importFile').files && $('importFile').files[0];
@@ -9372,7 +9681,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     h += '<section class="card" aria-labelledby="incH"><div class="sec-head"><h2 id="incH">' + L('आमदनी और बचत', 'Income and savings') + '</h2><button class="link" data-act="set-income">' + L('+ आमदनी लिखें', '+ Add income') + '</button></div>';
     if (inc) {
       const save = inc - total;
-      h += '<div class="u4-three" style="text-align:left"><div><span>' + L('आमदनी', 'Income') + '</span><b class="u4-inc-t">' + rs0(inc) + '</b></div><div><span>' + L('खर्च', 'Spent') + '</span><b class="u4-exp-t">' + rs0(total) + '</b></div><div><span>' + L('बचत', 'Saved') + '</span><b>' + rs0(save) + '</b></div></div>';
+      h += '<div class="u4-three" style="text-align:left"><div><span>' + L('आमदनी', 'Income') + '</span><b class="u4-inc-t">' + rs0(inc) + '</b></div><div><span>' + (S.entries.some(e => inMonth(e, k) && isYearly34(e)) ? L('कुल खर्च (📅 समेत)', 'All spent (📅 too)') : L('खर्च', 'Spent')) + '</span><b class="u4-exp-t">' + rs0(total) + '</b></div><div><span>' + L('बचत', 'Saved') + '</span><b>' + rs0(save) + '</b></div></div>';
       h += '<p class="hint" style="margin:0">' + (save >= 0 ? L('आमदनी का ' + Math.round(save / inc * 100) + '% ' + (isCur ? 'अब तक ' : '') + 'बचा।', Math.round(save / inc * 100) + '% of income ' + (isCur ? 'saved so far.' : 'saved.')) : L('खर्च आमदनी से ' + rs0(-save) + ' ज़्यादा।', 'Spent ' + rs0(-save) + ' more than income.')) + '</p>';
     } else h += '<p class="hint">' + L('इस महीने की आमदनी लिखें, तो बचत अपने आप दिखेगी।', 'Add this month\'s income to see savings.') + '</p>';
     h += '</section>';
@@ -9390,7 +9699,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (!ui.filterMember) incOfMonth(k).forEach(x => { incD[x.date] = (incD[x.date] || 0) + x.amount; });
     const lvl = v => !v || !max ? '' : v <= max / 3 ? ' h1' : v <= max * 2 / 3 ? ' h2' : ' h3';
     if (!ui.calDay || ui.calDay.slice(0, 7) !== k) ui.calDay = today.slice(0, 7) === k ? today : (Object.keys(byD).sort().pop() || k + '-01');
-    let h = memberPills() + '<div class="u4-three" style="margin-inline:-16px;padding:2px 0 12px;border-bottom:1px solid var(--rule)"><div><span>' + L('आमदनी', 'Income') + '</span><b class="u4-inc-t">' + (inc ? rs0(inc) : '—') + '</b></div><div><span>' + L('खर्च', 'Spent') + '</span><b class="u4-exp-t">' + rs0(total) + '</b></div><div><span>' + L('बचत', 'Saved') + '</span><b>' + (inc ? rs0(inc - total) : '—') + '</b></div></div>';
+    let h = memberPills() + '<div class="u4-three" style="margin-inline:-16px;padding:2px 0 12px;border-bottom:1px solid var(--rule)"><div><span>' + L('आमदनी', 'Income') + '</span><b class="u4-inc-t">' + (inc ? rs0(inc) : '—') + '</b></div><div><span>' + (month.some(isYearly34) ? L('कुल खर्च (📅 समेत)', 'All spent (📅 too)') : L('खर्च', 'Spent')) + '</span><b class="u4-exp-t">' + rs0(total) + '</b></div><div><span>' + L('बचत', 'Saved') + '</span><b>' + (inc ? rs0(inc - total) : '—') + '</b></div></div>';
     const order = weekOrder(), first = new Date(y, m, 1).getDay(), lead = (first - WS() + 7) % 7;
     h += '<div class="u4-cal"><div class="u4-wk" aria-hidden="true">' + order.map(d => '<span>' + WDN(d) + '</span>').join('') + '</div><div class="u4-grid" role="group" aria-label="' + esc(L(MN(m) + ' का हर दिन का खर्च', 'Spending each day in ' + MN(m))) + '">';
     for (let i = 0; i < lead; i++) h += '<span class="u4-day out" aria-hidden="true"></span>';
@@ -9492,8 +9801,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ['rec', UI4.repeat, L('तय खर्च', 'Fixed costs'), () => { const a = S.recurring.filter(r => r.active); return a.length ? L(a.length + ' चालू · लगभग ' + rs0(a.reduce((s, r) => s + r.amount / r.every, 0)) + ' महीना', a.length + ' active · about ' + rs0(a.reduce((s, r) => s + r.amount / r.every, 0)) + ' a month') : L('किराया, EMI, बीमा: अपने आप जुड़ते हैं', 'Rent, EMI, insurance: added by themselves'); }],
     ['svc', U4.milk, L('दूध-अख़बार-प्रेस', 'Milk, paper, ironing'), () => S.services.length ? esc(S.services.map(s => s.name || '').filter(Boolean).slice(0, 3).join(', ')) || L(S.services.length + ' चालू', S.services.length + ' on') : L('हर दिन का calendar, बिल अपने आप', 'A daily calendar, the bill by itself')],
     ['gas', UI4.flame, L('गैस सिलेंडर', 'Gas cylinder'), () => { const g = gasInfo(); return g.last ? L('पिछला: ' + dmy(g.last.date), 'Last: ' + dmy(g.last.date)) + (g.next ? L(' · अगला ~' + dmy(g.next), ' · next ~' + dmy(g.next)) : '') : L('कितने दिन चलता है', 'How long one lasts'); }],
-    ['ration', UI4.list, L('राशन की सूची', 'Grocery list'), () => S.ration.items.length ? L(S.ration.items.length + ' चीज़ें', S.ration.items.length + ' items') : L('सूची और दाम', 'List and prices')],
-    ['dates', UI4.bell, L('याद रखने की तारीखें', 'Dates to remember'), () => S.dates.length ? L(S.dates.length + ' तारीखें', S.dates.length + ' dates') : L('बिल, बीमा, जन्मदिन', 'Bills, insurance, birthdays')],
+    ['ration', UI4.list, L('राशन की सूची', 'Grocery list'), () => S.ration.items.length ? (S.ration.items.length === 1 ? L('1 चीज़', '1 item') : L(S.ration.items.length + ' चीज़ें', S.ration.items.length + ' items')) : L('सूची और दाम', 'List and prices')],
+    ['dates', UI4.bell, L('याद रखने की तारीखें', 'Dates to remember'), () => S.dates.length ? (S.dates.length === 1 ? L('1 तारीख', '1 date') : L(S.dates.length + ' तारीखें', S.dates.length + ' dates')) : L('बिल, बीमा, जन्मदिन', 'Bills, insurance, birthdays')],
     ['edu', UI4.book, L('बच्चों की पढ़ाई', 'Children\'s education'), () => L('फ़ीस, किताबें, ट्यूशन', 'Fees, books, tuition')],
     ['veh', UI4.gauge, L('गाड़ी: पेट्रोल और mileage', 'Vehicle: fuel and mileage'), () => L('हर बार की टंकी से mileage', 'Mileage from each fill')]
   ];
@@ -9637,7 +9946,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (cl) h += '<button class="u4-status' + (cl.warn ? ' warn' : '') + '" data-act="more-sec:backup" style="border:0;text-align:left;width:100%;color:var(--ink)"><span class="u4-dot">' + svgI(cl.warn ? UI4.cloud : UI4.cloudOk) + '</span><span class="u4-main"><b>' + cl.t + '</b><span>' + cl.s + '</span></span></button>';
     const pro = PRO && PRO.on() ? PRO._state().book : null, phones = pro && pro.roster && pro.roster.list ? pro.roster.list.length : 0;
     h += '<h2 class="u4-h">' + L('हिसाब', 'Accounts') + '</h2><div class="u4-lis">';
-    h += liHTML({ act: 'more-sec:share', ic: UI4.people, t: L('साझा हिसाब', 'Shared hisaab'), s: pro ? L(phones + ' / 6 device जुड़े', phones + ' / 6 devices joined') : L('परिवार के 6 device (phone या laptop) तक, live', 'Up to 6 family devices (phones or laptops), live') });
+    h += liHTML({ act: 'more-sec:share', ic: UI4.people, t: L('साझा हिसाब', 'Shared hisaab'), s: pro ? (PRO.ownOnly && PRO.ownOnly() ? L('🔒 सिर्फ़ अपना हिसाब · ' + esc(PRO.ownOnly()), '🔒 Only your own · ' + esc(PRO.ownOnly())) : L(phones + ' / 6 device जुड़े', phones + ' / 6 devices joined')) : L('परिवार के 6 device (phone या laptop) तक, live', 'Up to 6 family devices (phones or laptops), live') });
     h += liHTML({ act: 'tab:money', ic: UI4.wallet, t: L('पैसे', 'Money'), s: L('नकद, उधार, बचत लक्ष्य, आमदनी, पॉकेट-मनी', 'Cash, loans, savings goals, income, pocket money') });
     h += liHTML({ act: 'more-sec:members', ic: UI4.user, t: L('घर के सदस्य', 'Family members'), s: S.members.length ? esc(S.members.map(m => m.name).slice(0, 4).join(', ')) : '' });
     h += liHTML({ act: 'more-sec:cats', ic: UI4.grid, t: L('श्रेणियाँ', 'Categories') });
@@ -9670,8 +9979,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     h += '<article class="u4-paper" aria-label="' + L('Report की झलक', 'Report preview') + '">';
     const list = kind === 'month' ? S.entries.filter(e => inMonth(e, viewKey())) : S.entries.filter(e => e.date.slice(0, 4) === String(ui.year));
     const total = sum(list), inc = kind === 'month' ? (S.income[viewKey()] || 0) : Array.from({ length: 12 }, (_, m) => S.income[keyOf(ui.year, m)] || 0).reduce((a, b) => a + b, 0);
+    // 3.5 review: the year's savings as in the PDF and Excel: only months with income written, with how many
+    const incMs = kind === 'year' ? Array.from({ length: 12 }, (_, m) => { const k = keyOf(ui.year, m), ic = S.income[k] || 0; return ic ? ic - sum(S.entries.filter(e => inMonth(e, k))) : null; }).filter(x => x !== null) : [];
+    const save = kind === 'year' ? incMs.reduce((a, b) => a + b, 0) : inc - total, saveN = kind === 'year' && incMs.length && incMs.length < 12 ? (incMs.length === 1 ? L(' (1 महीना)', ' (1 month)') : L(' (' + incMs.length + ' महीने)', ' (' + incMs.length + ' months)')) : '';
     h += '<div style="display:flex;flex-direction:column"><span style="font-family:var(--display);font-size:13px;font-weight:700;color:var(--accent-ink-2)">' + L('लेखा-जोखा Pro', 'Lekha Jokha Pro') + '</span><h2 style="margin:0;font-size:18px;font-weight:700">' + (kind === 'month' ? L(MN(ui.view.m) + ' ' + ui.view.y + ' का हिसाब', 'Accounts for ' + MN(ui.view.m) + ' ' + ui.view.y) : L(ui.year + ' का हिसाब', 'Accounts for ' + ui.year)) + '</h2></div>';
-    h += '<div class="u4-three" style="border:1px solid var(--rule);border-radius:8px;padding:6px 0"><div><span>' + L('आमदनी', 'Income') + '</span><b class="u4-inc-t" style="font-size:15px">' + (inc ? rs0(inc) : '—') + '</b></div><div><span>' + L('खर्च', 'Spent') + '</span><b class="u4-exp-t" style="font-size:15px">' + rs0(total) + '</b></div><div><span>' + L('बचत', 'Saved') + '</span><b style="font-size:15px">' + (inc ? rs0(inc - total) : '—') + '</b></div></div>';
+    h += '<div class="u4-three" style="border:1px solid var(--rule);border-radius:8px;padding:6px 0"><div><span>' + L('आमदनी', 'Income') + '</span><b class="u4-inc-t" style="font-size:15px">' + (inc ? rs0(inc) : '—') + '</b></div><div><span>' + L('खर्च', 'Spent') + '</span><b class="u4-exp-t" style="font-size:15px">' + rs0(total) + '</b></div><div><span>' + L('बचत', 'Saved') + saveN + '</span><b style="font-size:15px">' + (inc ? rs0(save) : '—') + '</b></div></div>';
     if (kind === 'month') {
       const rows = list.slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (b.created || 0) - (a.created || 0));
       const shown = rows.slice(0, 40);
@@ -9686,7 +9998,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     } else {
       h += '<table class="u4-rtab"><thead><tr><th scope="col">' + L('महीना', 'Month') + '</th><th scope="col" class="r">' + L('आमदनी', 'Income') + '</th><th scope="col" class="r">' + L('खर्च', 'Spent') + '</th><th scope="col" class="r">' + L('बचत', 'Saved') + '</th></tr></thead><tbody>' +
         Array.from({ length: 12 }, (_, m) => { const k = keyOf(ui.year, m), ex = sum(S.entries.filter(e => inMonth(e, k))), ic = S.income[k] || 0; return ex || ic ? '<tr><td>' + esc(MN(m)) + '</td><td class="r">' + (ic ? nf0.format(ic) : '—') + '</td><td class="r">' + nf0.format(Math.round(ex)) + '</td><td class="r">' + (ic ? nf0.format(Math.round(ic - ex)) : '—') + '</td></tr>' : ''; }).join('') +
-        '</tbody><tfoot><tr><th scope="row" style="text-align:left">' + L('कुल', 'Total') + '</th><td class="r">' + (inc ? nf0.format(inc) : '—') + '</td><td class="r">' + nf0.format(Math.round(total)) + '</td><td class="r">' + (inc ? nf0.format(Math.round(inc - total)) : '—') + '</td></tr></tfoot></table>';
+        '</tbody><tfoot><tr><th scope="row" style="text-align:left">' + L('कुल', 'Total') + '</th><td class="r">' + (inc ? nf0.format(inc) : '—') + '</td><td class="r">' + nf0.format(Math.round(total)) + '</td><td class="r">' + (inc ? nf0.format(Math.round(save)) : '—') + '</td></tr></tfoot></table>';
     }
     h += '<p class="hint" style="margin:0;font-size:12px">KStats Lab · ' + L('लेखा-जोखा Pro', 'Lekha Jokha Pro') + '</p></article>';
     h += '<div class="u4-two-btn"><button class="btn primary" data-act="rep:' + kind + ':pdf">' + svgI(UI4.file) + 'PDF</button><button class="btn ghost" data-act="rep:' + kind + ':xlsx">' + svgI(UI4.table) + 'Excel</button></div>';
@@ -10351,9 +10663,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
     $('ctIcNone').hidden = any;
   }
+  // 3.5 review: the icon's spoken name in the app's language (the keywords hold Hindi words, then English ones)
+  function icWord31(kw) { const ws = String(kw || '').split(' ').filter(Boolean); return (LANG === 'en' ? ws.find(w => /^[A-Za-z]/.test(w)) : ws.find(w => !/^[A-Za-z]/.test(w))) || ws[0] || ''; }
   function fillCatIcons31(c) {
     $('ctLiBox').innerHTML = LI_GROUPS.map(g => '<div class="ct-grp"><p class="ct-gh">' + esc(L(g[1], g[2])) + '</p><div class="ct-grid">' +
-      Object.keys(LI).filter(k => LI[k][0] === g[0]).map(k => '<label class="ct-ic" data-k="' + k + '" style="--c:var(--' + liGroup31(k) + ')" title="' + esc(LI[k][2]) + '"><input type="radio" name="ctic" value="li:' + k + '" aria-label="' + esc(LI[k][2].split(' ')[0]) + '"><span>' + svgI(LI[k][3]) + '</span></label>').join('') +
+      Object.keys(LI).filter(k => LI[k][0] === g[0]).map(k => '<label class="ct-ic" data-k="' + k + '" style="--c:var(--' + liGroup31(k) + ')" title="' + esc(LI[k][2]) + '"><input type="radio" name="ctic" value="li:' + k + '" aria-label="' + esc(icWord31(LI[k][2])) + '"><span>' + svgI(LI[k][3]) + '</span></label>').join('') +
       '</div></div>').join('');
     $('ctIcChips').innerHTML = chipsHTML('ctic', ctEmoji31().map(i => ({ id: i, label: i })));
     $('ctIcQ').value = '';
@@ -10751,7 +11065,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (bk && !bk.hidden && PRO && PRO.on()) {
       const b = PRO._state().book, sp = bk.querySelector('span');
       const ppl = b.roster.list.filter(x => x.label !== 'mine').length, lap = b.roster.list.length - ppl;
-      if (sp) sp.textContent = (b.name || L('साझा हिसाब', 'Shared hisaab')) + (ppl > 1 ? ' · ' + ppl + ' phone' : '') + (lap ? ' · 💻' : '');
+      if (sp) sp.textContent = PRO.ownOnly && PRO.ownOnly() ? L('🔒 ' + PRO.ownOnly() + ' का साझा हिसाब · सिर्फ़ अपना', '🔒 ' + PRO.ownOnly() + '\'s shared hisaab · only yours') // 3.5
+        : (b.name || L('साझा हिसाब', 'Shared hisaab')) + (ppl > 1 ? ' · ' + ppl + ' phone' : '') + (lap ? ' · 💻' : '');
     }
     return r;
   };
@@ -11345,7 +11660,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (change(next => {
       eachOwn(next, e => {
         if (!b.sel[e.id] || isArchivedDate(e.date)) return;
-        if (cat && e.cat !== cat) { e.cat = cat; if (e.sub && subKey(e.sub) && !(SUBS[cat] || []).some(x => 'k:' + x[0] === e.sub)) delete e.sub; if (cat !== 'travel') delete e.fuel; }
+        if (cat && e.cat !== cat) { e.cat = cat; if (e.sub && subKey(e.sub) && !(SUBS[cat] || []).some(x => 'k:' + x[0] === e.sub)) delete e.sub; if (cat !== 'travel') { if (VEHCAT34[cat] && e.fuel && e.fuel.v) e.fuel = { v: e.fuel.v }; else delete e.fuel; } }
         if (mem !== 'same') setMem34(e, mem);
         stampEdit(next, e);
       });
@@ -11637,11 +11952,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     h += '<div class="rep" style="border:0;padding:0"><span class="inline-nav"><button data-act="ry:-1" aria-label="' + L('पिछला वित्त वर्ष', 'Previous financial year') + '">‹</button><span>' + MS(3) + ' ' + y + ' – ' + MS(2) + ' ' + (y + 1) + '</span><button data-act="ry:1" aria-label="' + L('अगला वित्त वर्ष', 'Next financial year') + '"' + (y >= maxY ? ' disabled' : '') + '>›</button></span></div>';
     const R = reportData('fy');
     h += '<article class="u4-paper" aria-label="' + L('Report की झलक', 'Report preview') + '"><div style="display:flex;flex-direction:column"><span style="font-family:var(--display);font-size:13px;font-weight:700;color:var(--accent-ink-2)">' + L('लेखा-जोखा Pro', 'Lekha Jokha Pro') + '</span><h2 style="margin:0;font-size:18px;font-weight:700">' + esc(R.fullTitle) + '</h2></div>';
-    h += '<div class="u4-three" style="border:1px solid var(--rule);border-radius:8px;padding:6px 0"><div><span>' + L('आमदनी', 'Income') + '</span><b class="u4-inc-t" style="font-size:15px">' + (R.income ? rs0(R.income) : '—') + '</b></div><div><span>' + L('खर्च', 'Spent') + '</span><b class="u4-exp-t" style="font-size:15px">' + rs0(R.total) + '</b></div><div><span>' + L('बचत', 'Saved') + '</span><b style="font-size:15px">' + (R.income ? rs0(R.income - R.total) : '—') + '</b></div></div>';
+    h += '<div class="u4-three" style="border:1px solid var(--rule);border-radius:8px;padding:6px 0"><div><span>' + L('आमदनी', 'Income') + '</span><b class="u4-inc-t" style="font-size:15px">' + (R.income ? rs0(R.income) : '—') + '</b></div><div><span>' + L('खर्च', 'Spent') + '</span><b class="u4-exp-t" style="font-size:15px">' + rs0(R.total) + '</b></div><div><span>' + L('बचत', 'Saved') + (R.incMonths && R.incMonths < 12 ? (R.incMonths === 1 ? L(' (1 महीना)', ' (1 month)') : L(' (' + R.incMonths + ' महीने)', ' (' + R.incMonths + ' months)')) : '') + '</span><b style="font-size:15px">' + (R.income ? rs0(R.saving) : '—') + '</b></div></div>';
     h += '<table class="u4-rtab"><thead><tr><th scope="col">' + L('महीना', 'Month') + '</th><th scope="col" class="r">' + L('आमदनी', 'Income') + '</th><th scope="col" class="r">' + L('खर्च', 'Spent') + '</th><th scope="col" class="r">' + L('बचत', 'Saved') + '</th></tr></thead><tbody>' +
       R.buckets.map(b => b.v || b.inc ? '<tr><td>' + esc(b.name) + '</td><td class="r">' + (b.inc ? nf0.format(b.inc) : '—') + '</td><td class="r">' + nf0.format(Math.round(b.v)) + '</td><td class="r">' + (b.inc ? nf0.format(Math.round(b.inc - b.v)) : '—') + '</td></tr>' : '').join('') +
-      '</tbody><tfoot><tr><th scope="row" style="text-align:left">' + L('कुल', 'Total') + '</th><td class="r">' + (R.income ? nf0.format(R.income) : '—') + '</td><td class="r">' + nf0.format(Math.round(R.total)) + '</td><td class="r">' + (R.income ? nf0.format(Math.round(R.income - R.total)) : '—') + '</td></tr></tfoot></table>';
-    if (R.onceT) h += '<p class="hint" style="margin:0">' + L('इसमें एक बार के खर्च ' + rs0(R.onceT) + '; हर महीने औसत (उनके बिना) ' + rs0(R.avgReg) + '।', 'Includes one-time purchases of ' + rs0(R.onceT) + '; monthly average without them ' + rs0(R.avgReg) + '.') + '</p>';
+      '</tbody><tfoot><tr><th scope="row" style="text-align:left">' + L('कुल', 'Total') + '</th><td class="r">' + (R.income ? nf0.format(R.income) : '—') + '</td><td class="r">' + nf0.format(Math.round(R.total)) + '</td><td class="r">' + (R.income ? nf0.format(Math.round(R.saving)) : '—') + '</td></tr></tfoot></table>';
+    if (R.onceT) h += '<p class="hint" style="margin:0">' + L('इसमें ' + (R.once ? yrLab34(R.once) : 'एक बार के खर्च') + ' ' + rs0(R.onceT) + '; हर महीने औसत (उनके बिना) ' + rs0(R.avgReg) + '।', 'Includes ' + (R.once ? yrLab34(R.once).toLowerCase() : 'one-time purchases') + ' of ' + rs0(R.onceT) + '; monthly average without them ' + rs0(R.avgReg) + '.') + '</p>'; // 3.5 review: the right name
     h += '<p class="hint" style="margin:0;font-size:12px">KStats Lab · ' + L('लेखा-जोखा Pro', 'Lekha Jokha Pro') + '</p></article>';
     h += '<div class="u4-two-btn"><button class="btn primary" data-act="rep:fy:pdf">' + svgI(UI4.file) + 'PDF</button><button class="btn ghost" data-act="rep:fy:xlsx">' + svgI(UI4.table) + 'Excel</button></div>';
     h += '<p class="hint">' + L('वित्त वर्ष: 1 अप्रैल से 31 मार्च तक, income tax वाला साल।', 'Financial year: 1 April to 31 March, the income-tax year.') + '</p>';
@@ -12706,11 +13021,24 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }, true);
   // a new spend during a trip: the trip is picked (unless taken off by hand)
   const evChips34 = evChips;
+  let evAuto34 = '';
   evChips = function (date, current) {
+    // 3.5 review: a trip picked by itself goes again when the date is moved out of it (an old bill written during a
+    // trip), with the trip's people; a trip picked or taken off by hand stays as chosen
+    let dropped = null;
+    if (!editing && !evTouched34 && evAuto34 && current === evAuto34) {
+      const t0 = S.events.find(x => x.id === evAuto34);
+      if (!t0 || date < t0.from || date > t0.to) { dropped = t0 || { mems: [] }; current = ''; }
+    }
     evChips34(date, current);
+    if (dropped) {
+      evAuto34 = '';
+      const tm = (dropped.mems || []).filter(id => memberName(id)).sort().join(','), cm = S.members.length && !$('memField').hidden && !ui.filterMember ? getChecks('mem').filter(Boolean).sort().join(',') : '';
+      if (tm && cm === tm) setChecks('mem', ['']);
+    }
     if (editing || evTouched34 || $('evField').hidden || getRadio('ev')) return;
     const t = S.events.find(x => x.kind === 'trip' && date >= x.from && date <= x.to);
-    if (t) setRadio('ev', t.id);
+    if (t) { setRadio('ev', t.id); evAuto34 = t.id; if (dropped || ($('memField') && !$('memField').hidden && !getChecks('mem').filter(Boolean).length)) tripMems34(); }
   };
   $('evChips').addEventListener('change', () => { evTouched34 = true; });
   function tripMems34() {
@@ -12722,7 +13050,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // the sheet as it opens: several people of a spend; for a new spend during a trip, the trip's people
   const openEntry34 = openEntry;
   openEntry = function (entry, opts) {
-    evTouched34 = false; vehTouched34 = false;
+    evTouched34 = false; vehTouched34 = false; evAuto34 = '';
     openEntry34.apply(this, arguments);
     if ($('entrySheet').hidden) return;
     if (entry && typeof entry === 'object') { const ms = memsOf34(entry); if (ms.length > 1 && !$('memField').hidden) setChecks('mem', ms); return; }
@@ -12903,7 +13231,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   // ---------- 20. a family phone on an older app version (sent with what each phone sends, p79_pro) ----------
   function verLess34(a, b) { const p = s => String(s).split('.').map(Number), x = p(a), y = p(b); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d < 0; } return false; }
-  const oldVer34 = v => !!v && (v === 'old' || verLess34(v, VERSION));
+  // (3.5 adds nothing to a spend: what an older phone may drop is still what 3.4 added, so the line stays at 3.4)
+  const oldVer34 = v => !!v && (v === 'old' || verLess34(v, '3.4'));
   function oldVerHTML34(b, dev) {
     const v = b && b.ver && b.ver[dev];
     if (!oldVer34(v)) return '';
@@ -12982,8 +13311,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // opening a helper with another day: the salary month going on now (5 Dec – 4 Jan is "December" until 4 Jan)
   const gotoSec34 = gotoSec;
   gotoSec = function (sec, pick) {
+    const before = { y: ui.view.y, m: ui.view.m };
     gotoSec34.apply(this, arguments);
-    if (sec !== 'staff' || !pick || pick.indexOf(':') >= 0) return;
+    // 3.5 review: a link that opens a helper on a given month (the "salary due" strip, the helper card) also brings the
+    // rest of the app back to the month it was on afterwards
+    if (sec === 'staff' && pick && pick.indexOf(':') >= 0) { if (!ui.viewBack34 && (ui.view.y !== before.y || ui.view.m !== before.m)) ui.viewBack34 = before; return; }
+    if (sec !== 'staff' || !pick) return;
     const st = S.staff.find(x => x.id === pick);
     if (!payDayOn34(st)) return;
     const c = curCycle34(st);
@@ -13007,13 +13340,25 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       : L(v + ' से अगले महीने की ' + (v - 1) + ' तक (जैसे ' + v + ' दिसं – ' + (v - 1) + ' जन); वेतन ' + v + ' तारीख को।', 'From the ' + ord34(v) + ' to the ' + ord34(v - 1) + ' of the next month (like ' + v + ' Dec – ' + (v - 1) + ' Jan); salary on the ' + ord34(v) + '.');
   }
   $('sfPd').addEventListener('change', sfPdText34);
+  // 3.5 review: for a new helper, picking day 5 also moves the untouched start date (the 1st) to the 5th of this month, so
+  // no tiny first "salary month" (1–4) is made; never into last month (that would add a whole month's salary), and only
+  // when that day has come (a later day keeps the 1st: the days till then are paid pro rata)
+  let sfNew35 = false, sfStart35 = '';
+  $('sfPd').addEventListener('change', () => {
+    if (!sfNew35 || $('sfStart').value !== sfStart35) return;
+    const v = Number($('sfPd').value) || 1, n = new Date();
+    const d = new Date(n.getFullYear(), n.getMonth(), v > n.getDate() ? 1 : v);
+    $('sfStart').value = sfStart35 = ymd(d);
+  });
   const openStaff34 = openStaff;
   openStaff = function (st) {
     $('sfPdL').textContent = L('वेतन का महीना किस तारीख से', 'Salary month starts on day');
     $('sfPd').innerHTML = Array.from({ length: 28 }, (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + '</option>').join('');
     $('sfPd').value = String(st && st.pd >= 2 ? st.pd : 1);
     sfPdText34();
-    return openStaff34.apply(this, arguments);
+    const r = openStaff34.apply(this, arguments);
+    sfNew35 = !st; sfStart35 = $('sfStart').value;
+    return r;
   };
   // saving (called from the staff sheet's save in p7_ui): a change starts with the first salary month not yet paid
   function payDaySave34(doc, old) {
@@ -13172,6 +13517,32 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   const whatsNew31_34 = whatsNew31;
   whatsNew31 = function () { return whatsNew34() + (String(S.prefs.seen || '') >= '3.3' ? '' : whatsNew31_34.apply(this, arguments)); };
+
+  // ======================================================================== 3.5 (versionCode 19)
+  // Kapil's item 12 (13 Dec 2026: "सारा hisab main phone hi होना चाहिए aur linked phone sirf उसी linked phone ka hisab hi
+  // दिखना चाहिए"; decisions 14 Dec): a fourth role in a shared hisaab, "only their own". The sharing itself is in
+  // p79_pro.js (search "3.5"): its own key and channel per such phone, the owner's phone as the hub. Here: what's new.
+  function whatsNew35() {
+    return '<li>' + L('<b>🔒 साझा हिसाब में "सिर्फ़ अपना हिसाब"</b>: किसी को जोड़ते समय यह चुनें, तो उनके phone पर सिर्फ़ उनके अपने खर्च रहेंगे, आपका पूरा हिसाब नहीं जाएगा। उनके लिखे सब खर्च (पहले वाले भी) आपके phone पर आते हैं; आप उनका कोई खर्च बदलें या हटाएँ तो उनके phone पर भी। श्रेणियाँ, सदस्य और गाड़ियाँ आपकी; उनका बजट और आमदनी उनके अपने। उनके phone पर भी 3.5 चाहिए।',
+      '<b>🔒 "Only their own" in a shared hisaab</b>: choose it when adding someone and their phone keeps only their own expenses; your whole hisaab does not go there. Everything they write (earlier expenses too) comes to your phone; if you change or remove one of theirs, it changes on their phone too. Categories, members and vehicles are yours; their budget and income stay their own. Their phone needs 3.5 too.') + '</li>';
+  }
+  const whatsNew31_35 = whatsNew31;
+  whatsNew31 = function () { return whatsNew35() + (String(S.prefs.seen || '') >= '3.4' ? '' : whatsNew31_35.apply(this, arguments)); };
+
+  // 3.5 re-check: on an "only their own" phone the built-in categories' names (and yearly switches) come from the main phone
+  const openCatBI34_35 = openCatBI34;
+  openCatBI34 = function () {
+    if (PRO && PRO.ownOnly && PRO.ownOnly()) { toast(L('पहले से बनी श्रेणियों के नाम ' + PRO.ownOnly() + ' के phone से आते हैं; बदलने हों तो वहीं बदलें', 'The built-in categories\' names come from ' + PRO.ownOnly() + '\'s phone; change them there')); return; }
+    return openCatBI34_35.apply(this, arguments);
+  };
+
+  // 3.5 review: Statistics → Year: the average, highest and lowest month leave out the yearly-counted spends; say so
+  const yearHTML35 = yearHTML;
+  yearHTML = function () {
+    const h = yearHTML35.apply(this, arguments), st = yearStats(ui.year), i = h.indexOf('</dl>');
+    if (!(st.once > 0) || i < 0) return h;
+    return h.slice(0, i + 5) + '<p class="hint" style="margin:-4px 0 10px">' + L('औसत, सबसे ज़्यादा और सबसे कम महीना: 📅 साल में गिने खर्च (' + rs0(st.once) + ') छोड़कर। कुल और हर महीने के bars में वे भी हैं।', 'Average, highest and lowest month: without the 📅 yearly-counted spends (' + rs0(st.once) + '). The total and the monthly bars include them.') + '</p>' + h.slice(i + 5);
+  };
   init();
 })();
 </script>
